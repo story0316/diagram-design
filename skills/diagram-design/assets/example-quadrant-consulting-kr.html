@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>생성형 AI 투자 우선순위 2×2 매트릭스 · 한국형 컨설팅 보고서</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --kr-canvas:        #eef1f5;
+      --kr-paper:         #ffffff;
+      --kr-surface:       #f6f8fb;
+      --kr-navy:          #0f2440;
+      --kr-ink:           #1c2430;
+      --kr-muted:         #526072;
+      --kr-soft:          #8a96a8;
+      --kr-border:        #d5dde8;
+      --kr-accent:        #1d5bbf;
+      --kr-accent-tint:   #edf3fc;
+      --kr-alert:         #c83e2b;
+      --kr-alert-tint:    #fdf1ef;
+      --kr-positive:      #1b7a58;
+      --kr-positive-tint: #edf8f3;
+      --font-kr:          'Pretendard', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      --font-mono:        'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-kr);
+      background: var(--kr-canvas);
+      color: var(--kr-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      word-break: keep-all;
+    }
+
+    .slide {
+      width: 1280px;
+      min-height: 720px;
+      background: var(--kr-paper);
+      border: 1px solid var(--kr-border);
+      border-top: 4px solid var(--kr-navy);
+      display: flex;
+      flex-direction: column;
+      padding: 28px 40px 20px;
+    }
+
+    .slide-header {
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--kr-border);
+      margin-bottom: 14px;
+    }
+
+    .header-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .kicker {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--kr-accent);
+      letter-spacing: -0.01em;
+    }
+
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--kr-navy);
+      background: var(--kr-surface);
+      border: 1px solid var(--kr-border);
+      padding: 3px 8px;
+      border-radius: 4px;
+    }
+
+    .action-title {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.35;
+      letter-spacing: -0.03em;
+      color: var(--kr-navy);
+    }
+
+    .action-title .highlight { color: var(--kr-accent); }
+
+    .slide-body {
+      flex: 1 1 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .slide-body svg { width: 100%; height: auto; display: block; }
+
+    .takeaway-strip {
+      margin-top: 12px;
+      background: var(--kr-surface);
+      border: 1px solid var(--kr-border);
+      border-left: 4px solid var(--kr-navy);
+      border-radius: 4px;
+      padding: 12px 16px;
+      display: grid;
+      grid-template-columns: 128px 1fr;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .takeaway-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      color: var(--kr-navy);
+    }
+
+    .takeaway-items {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--kr-ink);
+    }
+
+    .takeaway-items strong { color: var(--kr-navy); font-weight: 700; }
+
+    .slide-footer {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--kr-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--kr-muted);
+    }
+
+    .page-num {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--kr-navy);
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body>
+  <article class="slide">
+    <header class="slide-header">
+      <div class="header-meta">
+        <span class="kicker">02 · AI 전환 포트폴리오 | 전사 과제 우선순위 평가</span>
+        <span class="badge">2×2 PORTFOLIO MATRIX</span>
+      </div>
+      <h1 class="action-title">
+        전사 11개 생성형 AI 후보 과제 중 ‘고임팩트·단기 실행’ 4대 핵심 과제에
+        <span class="highlight">1차년도 투자 예산의 65%를 집중 배분</span>
+      </h1>
+    </header>
+
+    <section class="slide-body">
+      <svg viewBox="0 0 1200 440" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="axis-end" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#0f2440"/>
+          </marker>
+          <marker id="axis-start" markerWidth="8" markerHeight="6" refX="1" refY="3" orient="auto">
+            <polygon points="8 0, 0 3, 8 6" fill="#0f2440"/>
+          </marker>
+        </defs>
+
+        <rect width="1200" height="440" fill="#ffffff"/>
+
+        <!-- LEFT: 2x2 STRATEGY MATRIX (x=20..796, y=16..424) -->
+        <!-- Quadrant 2 (Top-Left: Strategic Bet) -->
+        <rect x="84" y="44" width="320" height="164" rx="6" fill="#f6f8fb" stroke="#d5dde8" stroke-width="1"/>
+        <text x="100" y="68" fill="#526072" font-size="10" font-weight="700" font-family="'Geist Mono', monospace" letter-spacing="0.08em">Q2 · STRATEGIC BET</text>
+        <text x="100" y="88" fill="#0f2440" font-size="14" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif">전략적 중장기 육성</text>
+        <text x="100" y="106" fill="#526072" font-size="11" font-family="'Pretendard', 'Noto Sans KR', sans-serif">선행 데이터 정비 후 2차년도 본사업 추진</text>
+        <!-- Q2 Items -->
+        <circle cx="152" cy="144" r="6" fill="#0f2440"/>
+        <text x="166" y="148" fill="#1c2430" font-size="12" font-weight="600" font-family="'Pretendard', 'Noto Sans KR', sans-serif">⑤ 신소재·R&amp;D 탐색 AI</text>
+        <circle cx="244" cy="180" r="6" fill="#0f2440"/>
+        <text x="258" y="184" fill="#1c2430" font-size="12" font-weight="600" font-family="'Pretendard', 'Noto Sans KR', sans-serif">⑥ 글로벌 SCM 수요예측</text>
+
+        <!-- Quadrant 1 (Top-Right: FOCAL — Quick Win & Scale) -->
+        <rect x="436" y="44" width="340" height="164" rx="6" fill="#edf3fc" stroke="#1d5bbf" stroke-width="1.6"/>
+        <rect x="452" y="56" width="112" height="18" rx="3" fill="#1d5bbf"/>
+        <text x="508" y="69" fill="#ffffff" font-size="9" font-weight="700" font-family="'Geist Mono', monospace" text-anchor="middle">Q1 · PRIORITY FOCUS</text>
+        <text x="452" y="92" fill="#0f2440" font-size="14" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif">즉시 집중 투자 (6개월 내 가시 성과)</text>
+        <!-- Q1 Focal Items -->
+        <circle cx="468" cy="120" r="6" fill="#1d5bbf"/>
+        <text x="482" y="124" fill="#0f2440" font-size="12" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif">① 고객센터 AI 어시스턴트</text>
+        <circle cx="644" cy="120" r="6" fill="#1d5bbf"/>
+        <text x="658" y="124" fill="#0f2440" font-size="12" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif">② RFP·보고서 자동화</text>
+        <circle cx="468" cy="156" r="6" fill="#1d5bbf"/>
+        <text x="482" y="160" fill="#0f2440" font-size="12" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif">③ 핵심 설비 예지보전</text>
+        <circle cx="644" cy="156" r="6" fill="#1d5bbf"/>
+        <text x="658" y="160" fill="#0f2440" font-size="12" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif">④ 재무 결산 이상탐지</text>
+        <rect x="452" y="176" width="308" height="22" rx="4" fill="#ffffff" stroke="#1d5bbf" stroke-width="0.8"/>
+        <text x="606" y="191" fill="#1d5bbf" font-size="11" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif" text-anchor="middle">1차년도 예산 65% 배정 · 연간 기대효과 ₩98억</text>
+
+        <!-- Quadrant 4 (Bottom-Left: Deprioritize) -->
+        <rect x="84" y="236" width="320" height="148" rx="6" fill="#ffffff" stroke="#d5dde8" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="100" y="260" fill="#8a96a8" font-size="10" font-weight="700" font-family="'Geist Mono', monospace" letter-spacing="0.08em">Q4 · DEPRIORITIZE</text>
+        <text x="100" y="280" fill="#526072" font-size="14" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif">보류 · 재검토</text>
+        <text x="100" y="298" fill="#8a96a8" font-size="11" font-family="'Pretendard', 'Noto Sans KR', sans-serif">투자 대비 효익 낮음 — 현행 시스템 유지</text>
+        <circle cx="144" cy="332" r="5" fill="#8a96a8"/>
+        <text x="158" y="336" fill="#526072" font-size="11" font-family="'Pretendard', 'Noto Sans KR', sans-serif">⑩ 레거시 포털 UI 개편</text>
+        <circle cx="188" cy="360" r="5" fill="#8a96a8"/>
+        <text x="202" y="364" fill="#526072" font-size="11" font-family="'Pretendard', 'Noto Sans KR', sans-serif">⑪ 단순 정형 RPA 대체</text>
+
+        <!-- Quadrant 3 (Bottom-Right: Selective Fill-in) -->
+        <rect x="436" y="236" width="340" height="148" rx="6" fill="#f6f8fb" stroke="#d5dde8" stroke-width="1"/>
+        <text x="452" y="260" fill="#526072" font-size="10" font-weight="700" font-family="'Geist Mono', monospace" letter-spacing="0.08em">Q3 · SELF-SERVICE</text>
+        <text x="452" y="280" fill="#0f2440" font-size="14" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif">현업 자율 확산 (표준 SaaS 활용)</text>
+        <text x="452" y="298" fill="#526072" font-size="11" font-family="'Pretendard', 'Noto Sans KR', sans-serif">별도 개발 최소화 · 전사 라이선스 기반 빠르게 보급</text>
+        <circle cx="468" cy="332" r="5" fill="#526072"/>
+        <text x="482" y="336" fill="#1c2430" font-size="11" font-weight="600" font-family="'Pretendard', 'Noto Sans KR', sans-serif">⑦ 사내 규정·HR 챗봇</text>
+        <circle cx="628" cy="332" r="5" fill="#526072"/>
+        <text x="642" y="336" fill="#1c2430" font-size="11" font-weight="600" font-family="'Pretendard', 'Noto Sans KR', sans-serif">⑧ 회의록 자동 요약</text>
+        <circle cx="468" cy="360" r="5" fill="#526072"/>
+        <text x="482" y="364" fill="#1c2430" font-size="11" font-weight="600" font-family="'Pretendard', 'Noto Sans KR', sans-serif">⑨ 다국어 기술문서 번역</text>
+
+        <!-- Double-ended Axis Cross (between cells, not through them) -->
+        <line x1="420" y1="36" x2="420" y2="396" stroke="#0f2440" stroke-width="1.4" marker-start="url(#axis-start)" marker-end="url(#axis-end)"/>
+        <line x1="68" y1="222" x2="788" y2="222" stroke="#0f2440" stroke-width="1.4" marker-start="url(#axis-start)" marker-end="url(#axis-end)"/>
+
+        <!-- Axis Labels (Clear Korean labels beyond arrow tips) -->
+        <text x="420" y="22" fill="#0f2440" font-size="12" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif" text-anchor="middle">재무 · 전략 임팩트 높음</text>
+        <text x="420" y="416" fill="#526072" font-size="11" font-weight="600" font-family="'Pretendard', 'Noto Sans KR', sans-serif" text-anchor="middle">재무 · 전략 임팩트 낮음</text>
+        <text x="60" y="218" fill="#526072" font-size="11" font-weight="600" font-family="'Pretendard', 'Noto Sans KR', sans-serif" text-anchor="end">실행 난이도</text>
+        <text x="60" y="234" fill="#526072" font-size="11" font-weight="600" font-family="'Pretendard', 'Noto Sans KR', sans-serif" text-anchor="end">높음</text>
+        <text x="794" y="218" fill="#0f2440" font-size="11" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif" text-anchor="start">실행 용이</text>
+        <text x="794" y="234" fill="#0f2440" font-size="11" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif" text-anchor="start">(단기 가능)</text>
+
+        <!-- RIGHT SIDEBAR: CAPITAL ALLOCATION & KPI SUMMARY (x=864..1192) -->
+        <rect x="864" y="44" width="328" height="340" rx="6" fill="#f6f8fb" stroke="#d5dde8" stroke-width="1"/>
+        <rect x="864" y="44" width="328" height="36" rx="6" fill="#0f2440"/>
+        <rect x="864" y="68" width="328" height="12" fill="#0f2440"/>
+        <text x="880" y="67" fill="#ffffff" font-size="13" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif">1차년도 투자 배분 및 기대 ROI</text>
+
+        <!-- Allocation Bars -->
+        <text x="880" y="104" fill="#0f2440" font-size="12" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif">Q1 · 즉시 집중 투자 (4개 과제)</text>
+        <text x="1176" y="104" fill="#1d5bbf" font-size="12" font-weight="700" font-family="'Geist Mono', monospace" text-anchor="end">65% (₩32.5억)</text>
+        <rect x="880" y="112" width="296" height="14" rx="3" fill="#d5dde8"/>
+        <rect x="880" y="112" width="192" height="14" rx="3" fill="#1d5bbf"/>
+
+        <text x="880" y="152" fill="#1c2430" font-size="12" font-weight="600" font-family="'Pretendard', 'Noto Sans KR', sans-serif">Q2 · 전략적 중장기 육성 (2개 과제)</text>
+        <text x="1176" y="152" fill="#0f2440" font-size="12" font-weight="600" font-family="'Geist Mono', monospace" text-anchor="end">25% (₩12.5억)</text>
+        <rect x="880" y="160" width="296" height="14" rx="3" fill="#d5dde8"/>
+        <rect x="880" y="160" width="74" height="14" rx="3" fill="#0f2440"/>
+
+        <text x="880" y="200" fill="#526072" font-size="12" font-weight="600" font-family="'Pretendard', 'Noto Sans KR', sans-serif">Q3 · 현업 자율 확산 (3개 과제)</text>
+        <text x="1176" y="200" fill="#526072" font-size="12" font-weight="600" font-family="'Geist Mono', monospace" text-anchor="end">10% (₩5.0억)</text>
+        <rect x="880" y="208" width="296" height="14" rx="3" fill="#d5dde8"/>
+        <rect x="880" y="208" width="30" height="14" rx="3" fill="#526072"/>
+
+        <line x1="880" y1="240" x2="1176" y2="240" stroke="#d5dde8" stroke-width="1"/>
+
+        <!-- 3 KPI Metric Tiles -->
+        <rect x="880" y="256" width="142" height="54" rx="6" fill="#ffffff" stroke="#d5dde8" stroke-width="1"/>
+        <text x="892" y="274" fill="#526072" font-size="10" font-weight="600" font-family="'Pretendard', 'Noto Sans KR', sans-serif">총 1차 투자 규모</text>
+        <text x="892" y="298" fill="#0f2440" font-size="18" font-weight="700" font-family="'Geist Mono', monospace">₩50억</text>
+
+        <rect x="1034" y="256" width="142" height="54" rx="6" fill="#edf8f3" stroke="#1b7a58" stroke-width="1"/>
+        <text x="1046" y="274" fill="#1b7a58" font-size="10" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif">연간 기대 재무효과</text>
+        <text x="1046" y="298" fill="#1b7a58" font-size="18" font-weight="700" font-family="'Geist Mono', monospace">₩148억</text>
+
+        <rect x="880" y="320" width="296" height="48" rx="6" fill="#edf3fc" stroke="#1d5bbf" stroke-width="1"/>
+        <text x="896" y="349" fill="#0f2440" font-size="12" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif">목표 투자 회수 기간 (Payback)</text>
+        <text x="1160" y="349" fill="#1d5bbf" font-size="16" font-weight="700" font-family="'Geist Mono', monospace" text-anchor="end">11개월 · ROI 2.9x</text>
+      </svg>
+    </section>
+
+    <aside class="takeaway-strip">
+      <div class="takeaway-label">KEY TAKEAWAY</div>
+      <div class="takeaway-items">
+        <div><strong>선택과 집중 원칙:</strong> 백화점식 파일럿을 지양하고 데이터 준비도가 검증된 Q1 4개 과제에 핵심 인력·예산 65% 집중.</div>
+        <div><strong>선행 데이터 정비 병행:</strong> Q2(R&amp;D·SCM)는 1차년도에 데이터 표준화만 선행 착수하여 2차년도 스케일업 리스크 최소화.</div>
+        <div><strong>거버넌스 이원화:</strong> Q1·Q2는 전사 AI CoE가 직접 주도하고, Q3는 보안 승인 SaaS를 통해 현업 부서 자율 확산.</div>
+      </div>
+    </aside>
+
+    <footer class="slide-footer">
+      <span>Source: 전사 사업부별 AI 과제 수요조사(2026.12), 재무기획팀 ROI 산출 · Note: 재무효과는 정상화 시점(2028년) 연간 기준</span>
+      <span class="page-num">02</span>
+    </footer>
+  </article>
+</body>
+</html>

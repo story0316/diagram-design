@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3개년 DX 추진 마스터플랜 및 영업이익 브리지 · 한국형 컨설팅 보고서</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --kr-canvas:        #eef1f5;
+      --kr-paper:         #ffffff;
+      --kr-surface:       #f6f8fb;
+      --kr-navy:          #0f2440;
+      --kr-ink:           #1c2430;
+      --kr-muted:         #526072;
+      --kr-soft:          #8a96a8;
+      --kr-border:        #d5dde8;
+      --kr-accent:        #1d5bbf;
+      --kr-accent-tint:   #edf3fc;
+      --kr-alert:         #c83e2b;
+      --kr-alert-tint:    #fdf1ef;
+      --kr-positive:      #1b7a58;
+      --kr-positive-tint: #edf8f3;
+      --font-kr:          'Pretendard', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      --font-mono:        'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-kr);
+      background: var(--kr-canvas);
+      color: var(--kr-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      word-break: keep-all;
+    }
+
+    .slide {
+      width: 1280px;
+      min-height: 720px;
+      background: var(--kr-paper);
+      border: 1px solid var(--kr-border);
+      border-top: 4px solid var(--kr-navy);
+      display: flex;
+      flex-direction: column;
+      padding: 28px 40px 20px;
+    }
+
+    .slide-header {
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--kr-border);
+      margin-bottom: 14px;
+    }
+
+    .header-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .kicker {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--kr-accent);
+      letter-spacing: -0.01em;
+    }
+
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--kr-navy);
+      background: var(--kr-surface);
+      border: 1px solid var(--kr-border);
+      padding: 3px 8px;
+      border-radius: 4px;
+    }
+
+    .action-title {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.35;
+      letter-spacing: -0.03em;
+      color: var(--kr-navy);
+    }
+
+    .action-title .highlight { color: var(--kr-accent); }
+
+    .slide-body {
+      flex: 1 1 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .slide-body svg { width: 100%; height: auto; display: block; }
+
+    .takeaway-strip {
+      margin-top: 12px;
+      background: var(--kr-surface);
+      border: 1px solid var(--kr-border);
+      border-left: 4px solid var(--kr-navy);
+      border-radius: 4px;
+      padding: 12px 16px;
+      display: grid;
+      grid-template-columns: 128px 1fr;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .takeaway-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      color: var(--kr-navy);
+    }
+
+    .takeaway-items {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--kr-ink);
+    }
+
+    .takeaway-items strong { color: var(--kr-navy); font-weight: 700; }
+
+    .slide-footer {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--kr-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--kr-muted);
+    }
+
+    .page-num {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--kr-navy);
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body>
+  <article class="slide">
+    <header class="slide-header">
+      <div class="header-meta">
+        <span class="kicker">03 · 실행 마스터플랜 및 재무 효과 | 단계별 로드맵 · 손익 브리지</span>
+        <span class="badge">ROADMAP &amp; WATERFALL</span>
+      </div>
+      <h1 class="action-title">
+        3단계 점진적 확산을 통해 2028년 영업이익
+        <span class="highlight">+240억 원(+1.8%p) 개선 달성</span>,
+        1차년도 Quick-Win으로 초기 투자비 자체 회수
+      </h1>
+    </header>
+
+    <section class="slide-body">
+      <svg viewBox="0 0 1200 440" xmlns="http://www.w3.org/2000/svg">
+        <rect width="1200" height="440" fill="#ffffff"/>
+
+        <!-- LEFT PANEL: 3-PHASE CHEVRON ROADMAP (x=8..588) -->
+        <rect x="8" y="8" width="580" height="424" rx="6" fill="#f6f8fb" stroke="#d5dde8" stroke-width="1"/>
+        <rect x="8" y="8" width="580" height="36" rx="6" fill="#0f2440"/>
+        <rect x="8" y="32" width="580" height="12" fill="#0f2440"/>
+        <text x="24" y="31" fill="#ffffff" font-size="13" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif">3개년 단계별 추진 마스터플랜 (2026~2028)</text>
+
+        <!-- Phase Chevron Headers -->
+        <!-- Phase 1 (Focal) -->
+        <polygon points="24,60 192,60 206,80 192,100 24,100" fill="#1d5bbf"/>
+        <text x="108" y="78" fill="#ffffff" font-size="11" font-weight="700" font-family="'Geist Mono', monospace" text-anchor="middle">PHASE 1 · 2026 H2</text>
+        <text x="108" y="94" fill="#edf3fc" font-size="11" font-weight="600" font-family="'Pretendard', 'Noto Sans KR', sans-serif" text-anchor="middle">기반 구축 &amp; Quick-Win</text>
+
+        <!-- Phase 2 -->
+        <polygon points="204,60 376,60 390,80 376,100 204,100 218,80" fill="#0f2440"/>
+        <text x="296" y="78" fill="#ffffff" font-size="11" font-weight="700" font-family="'Geist Mono', monospace" text-anchor="middle">PHASE 2 · 2027</text>
+        <text x="296" y="94" fill="#eef1f5" font-size="11" font-weight="600" font-family="'Pretendard', 'Noto Sans KR', sans-serif" text-anchor="middle">핵심 사업부 확산</text>
+
+        <!-- Phase 3 -->
+        <polygon points="388,60 560,60 572,80 560,100 388,100 402,80" fill="#526072"/>
+        <text x="480" y="78" fill="#ffffff" font-size="11" font-weight="700" font-family="'Geist Mono', monospace" text-anchor="middle">PHASE 3 · 2028</text>
+        <text x="480" y="94" fill="#eef1f5" font-size="11" font-weight="600" font-family="'Pretendard', 'Noto Sans KR', sans-serif" text-anchor="middle">전사 내재화 · 고도화</text>
+
+        <!-- Phase 1 Card -->
+        <rect x="24" y="112" width="172" height="240" rx="6" fill="#edf3fc" stroke="#1d5bbf" stroke-width="1.4"/>
+        <text x="36" y="136" fill="#1d5bbf" font-size="11" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif">핵심 추진과제</text>
+        <line x1="36" y1="144" x2="184" y2="144" stroke="#d5dde8" stroke-width="1"/>
+        <text x="36" y="166" fill="#0f2440" font-size="11" font-weight="600" font-family="'Pretendard', 'Noto Sans KR', sans-serif">• 통합 레이크하우스 착수</text>
+        <text x="36" y="188" fill="#0f2440" font-size="11" font-weight="600" font-family="'Pretendard', 'Noto Sans KR', sans-serif">• Q1 4대 AI 파일럿 오픈</text>
+        <text x="36" y="210" fill="#0f2440" font-size="11" font-weight="600" font-family="'Pretendard', 'Noto Sans KR', sans-serif">• 전사 AI CoE 조직 신설</text>
+        <text x="36" y="232" fill="#0f2440" font-size="11" font-weight="600" font-family="'Pretendard', 'Noto Sans KR', sans-serif">• RBAC·보안 가이드 제정</text>
+        <rect x="36" y="268" width="148" height="72" rx="4" fill="#ffffff" stroke="#1d5bbf" stroke-width="0.8"/>
+        <text x="46" y="286" fill="#1d5bbf" font-size="10" font-weight="700" font-family="'Geist Mono', monospace">GATE KPI</text>
+        <text x="46" y="306" fill="#0f2440" font-size="11" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif">보고 리드타임 5일→1일</text>
+        <text x="46" y="326" fill="#1b7a58" font-size="11" font-weight="700" font-family="'Geist Mono', monospace">초기 절감 +₩52억</text>
+
+        <!-- Phase 2 Card -->
+        <rect x="208" y="112" width="176" height="240" rx="6" fill="#ffffff" stroke="#d5dde8" stroke-width="1"/>
+        <text x="220" y="136" fill="#0f2440" font-size="11" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif">핵심 추진과제</text>
+        <line x1="220" y1="144" x2="372" y2="144" stroke="#d5dde8" stroke-width="1"/>
+        <text x="220" y="166" fill="#1c2430" font-size="11" font-family="'Pretendard', 'Noto Sans KR', sans-serif">• 국내 3개 공장 설비 AI 확산</text>
+        <text x="220" y="188" fill="#1c2430" font-size="11" font-family="'Pretendard', 'Noto Sans KR', sans-serif">• SCM 수요예측 모델 가동</text>
+        <text x="220" y="210" fill="#1c2430" font-size="11" font-family="'Pretendard', 'Noto Sans KR', sans-serif">• 실시간 경영 BI 전사 적용</text>
+        <text x="220" y="232" fill="#1c2430" font-size="11" font-family="'Pretendard', 'Noto Sans KR', sans-serif">• 현업 AI 시민개발자 육성</text>
+        <rect x="220" y="268" width="152" height="72" rx="4" fill="#f6f8fb" stroke="#d5dde8" stroke-width="1"/>
+        <text x="230" y="286" fill="#526072" font-size="10" font-weight="700" font-family="'Geist Mono', monospace">GATE KPI</text>
+        <text x="230" y="306" fill="#0f2440" font-size="11" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif">설비 비가동률 -25%</text>
+        <text x="230" y="326" fill="#1b7a58" font-size="11" font-weight="700" font-family="'Geist Mono', monospace">누적 효과 +₩148억</text>
+
+        <!-- Phase 3 Card -->
+        <rect x="396" y="112" width="176" height="240" rx="6" fill="#ffffff" stroke="#d5dde8" stroke-width="1"/>
+        <text x="408" y="136" fill="#0f2440" font-size="11" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif">핵심 추진과제</text>
+        <line x1="408" y1="144" x2="560" y2="144" stroke="#d5dde8" stroke-width="1"/>
+        <text x="408" y="166" fill="#1c2430" font-size="11" font-family="'Pretendard', 'Noto Sans KR', sans-serif">• 해외 법인 통합 플랫폼 확장</text>
+        <text x="408" y="188" fill="#1c2430" font-size="11" font-family="'Pretendard', 'Noto Sans KR', sans-serif">• 자율형 AI 에이전트 업무 적용</text>
+        <text x="408" y="210" fill="#1c2430" font-size="11" font-family="'Pretendard', 'Noto Sans KR', sans-serif">• R&amp;D 신소재 탐색 AI 고도화</text>
+        <text x="408" y="232" fill="#1c2430" font-size="11" font-family="'Pretendard', 'Noto Sans KR', sans-serif">• 성과 연동형 MLOps 자동화</text>
+        <rect x="408" y="268" width="152" height="72" rx="4" fill="#edf8f3" stroke="#1b7a58" stroke-width="1"/>
+        <text x="418" y="286" fill="#1b7a58" font-size="10" font-weight="700" font-family="'Geist Mono', monospace">TARGET KPI</text>
+        <text x="418" y="306" fill="#0f2440" font-size="11" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif">전사 AI 업무 활용률 75%</text>
+        <text x="418" y="326" fill="#1b7a58" font-size="11" font-weight="700" font-family="'Geist Mono', monospace">연간 순효과 +₩240억</text>
+
+        <!-- Governance Bar at Bottom of Left Panel -->
+        <rect x="24" y="368" width="548" height="48" rx="6" fill="#0f2440"/>
+        <text x="40" y="390" fill="#edf3fc" font-size="10" font-weight="700" font-family="'Geist Mono', monospace">GOVERNANCE</text>
+        <text x="40" y="406" fill="#ffffff" font-size="11" font-weight="600" font-family="'Pretendard', 'Noto Sans KR', sans-serif">분기별 CEO 주재 DX 위원회 Stage-Gate 심의 → KPI 미달 과제 즉시 조정·재배치</text>
+
+        <!-- RIGHT PANEL: OPERATING PROFIT WATERFALL BRIDGE (x=612..1192) -->
+        <rect x="612" y="8" width="580" height="424" rx="6" fill="#ffffff" stroke="#d5dde8" stroke-width="1"/>
+        <rect x="612" y="8" width="580" height="36" rx="6" fill="#0f2440"/>
+        <rect x="612" y="32" width="580" height="12" fill="#0f2440"/>
+        <text x="628" y="31" fill="#ffffff" font-size="13" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif">영업이익 개선 브리지 (2026 기준 → 2028 목표)</text>
+        <text x="1176" y="30" fill="#eef1f5" font-size="10" font-weight="600" font-family="'Geist Mono', monospace" text-anchor="end">단위: 억 원</text>
+
+        <!-- Baseline & Gridlines (Chart plot y=88..356; scale: baseline 1000=y356, 1550=y88 -> 0.487px/unit -> clean scale: 0..1600? Use broken-axis or 800..1600 for clear delta visibility, labeled clearly!) -->
+        <!-- Clean linear scale from 0 to 1600: y_base=360 (0), y_top=104 (1600) => 0.16px per 억 원!
+             Wait: 1200 -> h=192 (y=168)
+             +95  -> top 1295 -> y=152.8 -> round to 152 (h=16)
+             Wait: let's use scale 0.4px per 억 starting at y=360 representing 900억 (with clean break indicator) so +95/+115/+72/-42 bars are crisp and visually readable!
+             900 -> y=360
+             1200 -> y=240 (h=120)
+             1295 -> y=202 (delta +95 -> h=38)
+             1410 -> y=156 (delta +115 -> h=46)
+             1482 -> y=128 (delta +72 -> h=28)
+             1440 -> y=144 (delta -42 -> h=16)
+             1440 Total -> y=144 to 360 (h=216) -->
+
+        <!-- Subtle horizontal gridlines -->
+        <line x1="640" y1="120" x2="1172" y2="120" stroke="#eef1f5" stroke-width="1"/>
+        <line x1="640" y1="200" x2="1172" y2="200" stroke="#eef1f5" stroke-width="1"/>
+        <line x1="640" y1="280" x2="1172" y2="280" stroke="#eef1f5" stroke-width="1"/>
+        <line x1="640" y1="360" x2="1172" y2="360" stroke="#0f2440" stroke-width="1.2"/>
+
+        <!-- Summary Delta Callout Pill at top -->
+        <rect x="852" y="60" width="320" height="32" rx="6" fill="#edf8f3" stroke="#1b7a58" stroke-width="1"/>
+        <text x="1012" y="81" fill="#1b7a58" font-size="12" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif" text-anchor="middle">순 영업이익 개선: +240억 원 (영업이익률 +1.8%p)</text>
+
+        <!-- Dashed bridge connectors between bars -->
+        <line x1="712" y1="240" x2="740" y2="240" stroke="#8a96a8" stroke-width="1" stroke-dasharray="3,2"/>
+        <line x1="800" y1="202" x2="828" y2="202" stroke="#8a96a8" stroke-width="1" stroke-dasharray="3,2"/>
+        <line x1="888" y1="156" x2="916" y2="156" stroke="#8a96a8" stroke-width="1" stroke-dasharray="3,2"/>
+        <line x1="976" y1="128" x2="1004" y2="128" stroke="#8a96a8" stroke-width="1" stroke-dasharray="3,2"/>
+        <line x1="1064" y1="144" x2="1096" y2="144" stroke="#8a96a8" stroke-width="1" stroke-dasharray="3,2"/>
+
+        <!-- Bar 1: 2026 Baseline (1,200억) -->
+        <rect x="652" y="240" width="60" height="120" rx="3" fill="#526072"/>
+        <text x="682" y="232" fill="#0f2440" font-size="12" font-weight="700" font-family="'Geist Mono', monospace" text-anchor="middle">1,200</text>
+        <text x="682" y="380" fill="#1c2430" font-size="11" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif" text-anchor="middle">2026 기준</text>
+        <text x="682" y="396" fill="#526072" font-size="10" font-family="'Pretendard', 'Noto Sans KR', sans-serif" text-anchor="middle">(OPM 8.4%)</text>
+
+        <!-- Bar 2: +95억 운영·인건비 절감 -->
+        <rect x="740" y="202" width="60" height="38" rx="3" fill="#1b7a58"/>
+        <text x="770" y="194" fill="#1b7a58" font-size="12" font-weight="700" font-family="'Geist Mono', monospace" text-anchor="middle">+95</text>
+        <text x="770" y="380" fill="#1c2430" font-size="11" font-weight="600" font-family="'Pretendard', 'Noto Sans KR', sans-serif" text-anchor="middle">업무 자동화</text>
+        <text x="770" y="396" fill="#526072" font-size="10" font-family="'Pretendard', 'Noto Sans KR', sans-serif" text-anchor="middle">운영비 절감</text>
+
+        <!-- Bar 3: +115억 AI 기반 매출 증대 -->
+        <rect x="828" y="156" width="60" height="46" rx="3" fill="#1b7a58"/>
+        <text x="858" y="148" fill="#1b7a58" font-size="12" font-weight="700" font-family="'Geist Mono', monospace" text-anchor="middle">+115</text>
+        <text x="858" y="380" fill="#1c2430" font-size="11" font-weight="600" font-family="'Pretendard', 'Noto Sans KR', sans-serif" text-anchor="middle">영업·CS AI</text>
+        <text x="858" y="396" fill="#526072" font-size="10" font-family="'Pretendard', 'Noto Sans KR', sans-serif" text-anchor="middle">전환율 상승</text>
+
+        <!-- Bar 4: +72억 설비·재고 최적화 -->
+        <rect x="916" y="128" width="60" height="28" rx="3" fill="#1b7a58"/>
+        <text x="946" y="120" fill="#1b7a58" font-size="12" font-weight="700" font-family="'Geist Mono', monospace" text-anchor="middle">+72</text>
+        <text x="946" y="380" fill="#1c2430" font-size="11" font-weight="600" font-family="'Pretendard', 'Noto Sans KR', sans-serif" text-anchor="middle">예지보전·SCM</text>
+        <text x="946" y="396" fill="#526072" font-size="10" font-family="'Pretendard', 'Noto Sans KR', sans-serif" text-anchor="middle">수율·재고 개선</text>
+
+        <!-- Bar 5: -42억 플랫폼 투자·상각비 -->
+        <rect x="1004" y="128" width="60" height="16" rx="3" fill="#c83e2b"/>
+        <text x="1034" y="120" fill="#c83e2b" font-size="12" font-weight="700" font-family="'Geist Mono', monospace" text-anchor="middle">-42</text>
+        <text x="1034" y="380" fill="#c83e2b" font-size="11" font-weight="600" font-family="'Pretendard', 'Noto Sans KR', sans-serif" text-anchor="middle">플랫폼 비용</text>
+        <text x="1034" y="396" fill="#526072" font-size="10" font-family="'Pretendard', 'Noto Sans KR', sans-serif" text-anchor="middle">상각·운영비</text>
+
+        <!-- Bar 6: 2028 Target (1,440억, Focal Blue) -->
+        <rect x="1096" y="144" width="64" height="216" rx="3" fill="#1d5bbf"/>
+        <text x="1128" y="134" fill="#1d5bbf" font-size="13" font-weight="700" font-family="'Geist Mono', monospace" text-anchor="middle">1,440</text>
+        <text x="1128" y="380" fill="#1d5bbf" font-size="11" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif" text-anchor="middle">2028 목표</text>
+        <text x="1128" y="396" fill="#1d5bbf" font-size="10" font-weight="600" font-family="'Pretendard', 'Noto Sans KR', sans-serif" text-anchor="middle">(OPM 10.2%)</text>
+
+        <!-- Axis break footnote inside chart -->
+        <text x="640" y="420" fill="#8a96a8" font-size="10" font-family="'Pretendard', 'Noto Sans KR', sans-serif">* 세로축은 증감 가독성을 위해 900억 원 기준선부터 표시 (총 순증가 +240억 원 = +282억 효익 - 42억 운영·상각비)</text>
+      </svg>
+    </section>
+
+    <aside class="takeaway-strip">
+      <div class="takeaway-label">KEY TAKEAWAY</div>
+      <div class="takeaway-items">
+        <div><strong>자기조달형 투자 구조:</strong> 1차년도 Quick-Win 절감액(+52억)으로 초기 구축비 부담을 상쇄하며 2차년도 확산 재원 확보.</div>
+        <div><strong>매출·원가 양축 개선:</strong> 단순 비용 절감(+95억)을 넘어 AI 영업·설비 최적화(+187억)로 수익 구조 자체를 고도화.</div>
+        <div><strong>Stage-Gate 리스크 통제:</strong> 분기별 KPI 심의 체계를 통해 현업 활용률이 저조한 과제는 즉시 범위를 조정.</div>
+      </div>
+    </aside>
+
+    <footer class="slide-footer">
+      <span>Source: 경영기획실 중기 재무계획(2026~2028), 컨설팅 팀 시뮬레이션 · Note: 보수적 시나리오 기준(달성률 80% 가정)</span>
+      <span class="page-num">03</span>
+    </footer>
+  </article>
+</body>
+</html>

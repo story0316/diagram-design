@@ -67,6 +67,29 @@ A self-contained palette for the terminal-window primitive (see [primitive-termi
 
 **1-accent rule still holds.** Everything that isn't `terminal-ink` or `terminal-muted`/`terminal-soft` should be `terminal-accent` — never introduce a second hue.
 
+### Korean consulting skin (opt-in alternate)
+
+A self-contained palette for Korean enterprise executive reports and strategy/IT consulting 16:9 decks (see [primitive-consulting-kr.md](primitive-consulting-kr.md)). Designed for clean white slides, strong corporate navy hierarchy, Korean gothic typography (`Noto Sans KR` / `Pretendard`), and PowerPoint-safe solid fills (avoiding alpha-blended `rgba()` where possible so SVG-to-shape conversion stays crisp).
+
+| Token | Hex | Purpose |
+|---|---|---|
+| `kr-canvas` | `#eef1f5` | Backdrop behind the 16:9 slide sheet |
+| `kr-paper` | `#ffffff` | Slide surface, default node fill |
+| `kr-surface` | `#f6f8fb` | Zone container fill, Key Takeaway / KPI box fill |
+| `kr-navy` | `#0f2440` | Corporate navy — header rule, To-Be / primary headers, strong strokes |
+| `kr-ink` | `#1c2430` | Primary body text, node labels (never pure `#000000`) |
+| `kr-muted` | `#526072` | Secondary text, sublabels, default arrows, footnote / source |
+| `kr-soft` | `#8a96a8` | Tertiary labels, gridlines, subtle metadata |
+| `kr-border` | `#d5dde8` | Hairline borders, table rules, zone outlines |
+| `kr-accent` | `#1d5bbf` | Corporate focal blue — 1–2 headline nodes, primary transition arrows |
+| `kr-accent-tint` | `#edf3fc` | Solid tint fill for focal nodes and To-Be highlights |
+| `kr-alert` | `#c83e2b` | Semantic negative ONLY — As-Is pain-point tags, negative Waterfall deltas |
+| `kr-alert-tint` | `#fdf1ef` | Solid tint fill for pain-point callouts and negative delta badges |
+| `kr-positive` | `#1b7a58` | Semantic positive ONLY — positive Waterfall deltas, achieved KPI badges |
+| `kr-positive-tint` | `#edf8f3` | Solid tint fill for positive KPI / Waterfall subtotal highlights |
+
+**Discipline rule:** Keep 85–90% of the slide in `kr-paper`, `kr-surface`, `kr-navy`, and `kr-ink`/`kr-muted`. Reserve `kr-accent` for the core conclusion/target, and restrict `kr-alert` / `kr-positive` strictly to quantitative deltas or As-Is bottleneck flags — never as decorative category colors.
+
 ---
 
 ## Typography
