@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MECE 수익성 개선 로직트리(Issue Tree) · 한국형 컨설팅 보고서</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --kr-canvas:        #eef1f5;
+      --kr-paper:         #ffffff;
+      --kr-surface:       #f6f8fb;
+      --kr-navy:          #0f2440;
+      --kr-ink:           #1c2430;
+      --kr-muted:         #526072;
+      --kr-soft:          #8a96a8;
+      --kr-border:        #d5dde8;
+      --kr-accent:        #1d5bbf;
+      --kr-accent-tint:   #edf3fc;
+      --kr-alert:         #c83e2b;
+      --kr-alert-tint:    #fdf1ef;
+      --kr-positive:      #1b7a58;
+      --kr-positive-tint: #edf8f3;
+      --font-kr:          'Pretendard', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      --font-mono:        'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-kr);
+      background: var(--kr-canvas);
+      color: var(--kr-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      word-break: keep-all;
+    }
+
+    .slide {
+      width: 1280px;
+      min-height: 720px;
+      background: var(--kr-paper);
+      border: 1px solid var(--kr-border);
+      border-top: 4px solid var(--kr-navy);
+      display: flex;
+      flex-direction: column;
+      padding: 28px 40px 20px;
+    }
+
+    .slide-header {
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--kr-border);
+      margin-bottom: 14px;
+    }
+
+    .header-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .kicker {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--kr-accent);
+      letter-spacing: -0.01em;
+    }
+
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--kr-navy);
+      background: var(--kr-surface);
+      border: 1px solid var(--kr-border);
+      padding: 3px 8px;
+      border-radius: 4px;
+    }
+
+    .action-title {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.35;
+      letter-spacing: -0.03em;
+      color: var(--kr-navy);
+    }
+
+    .action-title .highlight { color: var(--kr-accent); }
+
+    .slide-body {
+      flex: 1 1 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .slide-body svg { width: 100%; height: auto; display: block; }
+
+    .takeaway-strip {
+      margin-top: 12px;
+      background: var(--kr-surface);
+      border: 1px solid var(--kr-border);
+      border-left: 4px solid var(--kr-navy);
+      border-radius: 4px;
+      padding: 12px 16px;
+      display: grid;
+      grid-template-columns: 128px 1fr;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .takeaway-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      color: var(--kr-navy);
+    }
+
+    .takeaway-items {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--kr-ink);
+    }
+
+    .takeaway-items strong { color: var(--kr-navy); font-weight: 700; }
+
+    .slide-footer {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--kr-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--kr-muted);
+    }
+
+    .page-num {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--kr-navy);
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body>
+  <article class="slide">
+    <header class="slide-header">
+      <div class="header-meta">
+        <span class="kicker">05 · 수익성 개선 과제 분해 | MECE Issue &amp; Value Driver Tree</span>
+        <span class="badge">MECE LOGIC TREE</span>
+      </div>
+      <h1 class="action-title">
+        2028년 영업이익 +240억 원 목표를 ‘매출 성장(48%) · 원가/운영 효율(52%)’로 MECE 분해하여,
+        <span class="highlight">4대 가치동인 및 책임 조직별 실행 과제로 직결</span>
+      </h1>
+    </header>
+
+    <section class="slide-body">
+      <svg viewBox="0 0 1200 440" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="tree-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#526072"/>
+          </marker>
+          <marker id="tree-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#1d5bbf"/>
+          </marker>
+        </defs>
+
+        <rect width="1200" height="440" fill="#ffffff"/>
+
+        <!-- Column Headers (4-Tier MECE Flow) -->
+        <rect x="12" y="8" width="188" height="28" rx="4" fill="#0f2440"/>
+        <text x="106" y="26" fill="#ffffff" font-size="11" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif" text-anchor="middle">핵심 목표 (Target)</text>
+
+        <rect x="248" y="8" width="208" height="28" rx="4" fill="#f6f8fb" stroke="#d5dde8" stroke-width="1"/>
+        <text x="352" y="26" fill="#0f2440" font-size="11" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif" text-anchor="middle">1차 MECE 축 (Level 1)</text>
+
+        <rect x="504" y="8" width="240" height="28" rx="4" fill="#f6f8fb" stroke="#d5dde8" stroke-width="1"/>
+        <text x="624" y="26" fill="#0f2440" font-size="11" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif" text-anchor="middle">2차 가치동인 (Value Drivers)</text>
+
+        <rect x="792" y="8" width="396" height="28" rx="4" fill="#f6f8fb" stroke="#d5dde8" stroke-width="1"/>
+        <text x="990" y="26" fill="#0f2440" font-size="11" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif" text-anchor="middle">실행 과제 · 주관 조직 · 목표 일정 (Action Plan)</text>
+
+        <!-- CONNECTORS FIRST (Orthogonal r=8 elbows, fanned attach points) -->
+        <!-- Root (x=200, y=212 & y=244) -> L1 Top (x=248, y=132) & L1 Bottom (x=248, y=324) -->
+        <path d="M 200,212 H 216 Q 224,212 224,204 V 140 Q 224,132 232,132 H 244" fill="none" stroke="#1d5bbf" stroke-width="1.4" marker-end="url(#tree-arrow-accent)"/>
+        <path d="M 200,244 H 216 Q 224,244 224,252 V 316 Q 224,324 232,324 H 244" fill="none" stroke="#526072" stroke-width="1.4" marker-end="url(#tree-arrow)"/>
+
+        <!-- L1 Top (x=456, y=116 & y=148) -> L2 #1 (y=88) & L2 #2 (y=176) -->
+        <path d="M 456,116 H 472 Q 480,116 480,108 V 96 Q 480,88 488,88 H 500" fill="none" stroke="#1d5bbf" stroke-width="1.4" marker-end="url(#tree-arrow-accent)"/>
+        <path d="M 456,148 H 472 Q 480,148 480,156 V 168 Q 480,176 488,176 H 500" fill="none" stroke="#1d5bbf" stroke-width="1.4" marker-end="url(#tree-arrow-accent)"/>
+
+        <!-- L1 Bottom (x=456, y=308 & y=340) -> L2 #3 (y=280) & L2 #4 (y=368) -->
+        <path d="M 456,308 H 472 Q 480,308 480,300 V 288 Q 480,280 488,280 H 500" fill="none" stroke="#526072" stroke-width="1.4" marker-end="url(#tree-arrow)"/>
+        <path d="M 456,340 H 472 Q 480,340 480,348 V 360 Q 480,368 488,368 H 500" fill="none" stroke="#526072" stroke-width="1.4" marker-end="url(#tree-arrow)"/>
+
+        <!-- L2 -> L3 Straight Horizontal Arrows -->
+        <line x1="744" y1="88" x2="788" y2="88" stroke="#1d5bbf" stroke-width="1.4" marker-end="url(#tree-arrow-accent)"/>
+        <line x1="744" y1="176" x2="788" y2="176" stroke="#1d5bbf" stroke-width="1.4" marker-end="url(#tree-arrow-accent)"/>
+        <line x1="744" y1="280" x2="788" y2="280" stroke="#526072" stroke-width="1.4" marker-end="url(#tree-arrow)"/>
+        <line x1="744" y1="368" x2="788" y2="368" stroke="#526072" stroke-width="1.4" marker-end="url(#tree-arrow)"/>
+
+        <!-- LEVEL 0: ROOT GOAL -->
+        <rect x="12" y="168" width="188" height="120" rx="6" fill="#0f2440"/>
+        <text x="106" y="196" fill="#edf3fc" font-size="10" font-weight="700" font-family="'Geist Mono', monospace" text-anchor="middle">2028 TARGET</text>
+        <text x="106" y="224" fill="#ffffff" font-size="15" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif" text-anchor="middle">영업이익 순개선</text>
+        <rect x="32" y="240" width="148" height="32" rx="4" fill="#1d5bbf"/>
+        <text x="106" y="261" fill="#ffffff" font-size="15" font-weight="700" font-family="'Geist Mono', monospace" text-anchor="middle">+₩240억 (100%)</text>
+
+        <!-- LEVEL 1: 2 MECE AXES -->
+        <!-- L1 Top: Revenue Growth (Focal) -->
+        <rect x="248" y="88" width="208" height="88" rx="6" fill="#edf3fc" stroke="#1d5bbf" stroke-width="1.6"/>
+        <text x="264" y="112" fill="#1d5bbf" font-size="10" font-weight="700" font-family="'Geist Mono', monospace">AXIS A · TOP-LINE (48%)</text>
+        <text x="264" y="136" fill="#0f2440" font-size="14" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif">AI 기반 매출 성장</text>
+        <text x="264" y="158" fill="#1d5bbf" font-size="13" font-weight="700" font-family="'Geist Mono', monospace">+₩115억 원</text>
+
+        <!-- L1 Bottom: Cost & Efficiency -->
+        <rect x="248" y="280" width="208" height="88" rx="6" fill="#f6f8fb" stroke="#0f2440" stroke-width="1.4"/>
+        <text x="264" y="304" fill="#526072" font-size="10" font-weight="700" font-family="'Geist Mono', monospace">AXIS B · BOTTOM-LINE (52%)</text>
+        <text x="264" y="328" fill="#0f2440" font-size="14" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif">원가 · 운영 효율화</text>
+        <text x="264" y="350" fill="#1b7a58" font-size="13" font-weight="700" font-family="'Geist Mono', monospace">+₩125억 (투자비 차감 후)</text>
+
+        <!-- LEVEL 2: 4 VALUE DRIVERS -->
+        <!-- Driver 1 -->
+        <rect x="504" y="52" width="240" height="72" rx="6" fill="#ffffff" stroke="#1d5bbf" stroke-width="1.2"/>
+        <text x="520" y="76" fill="#0f2440" font-size="13" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif">① B2B 수주 전환율 제고</text>
+        <text x="520" y="96" fill="#526072" font-size="11" font-family="'Pretendard', 'Noto Sans KR', sans-serif">제안 응답 속도·품질 동시 개선</text>
+        <text x="732" y="112" fill="#1d5bbf" font-size="12" font-weight="700" font-family="'Geist Mono', monospace" text-anchor="end">+₩65억</text>
+
+        <!-- Driver 2 -->
+        <rect x="504" y="140" width="240" height="72" rx="6" fill="#ffffff" stroke="#1d5bbf" stroke-width="1.2"/>
+        <text x="520" y="164" fill="#0f2440" font-size="13" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif">② 고객 이탈 방지 · 업셀</text>
+        <text x="520" y="184" fill="#526072" font-size="11" font-family="'Pretendard', 'Noto Sans KR', sans-serif">CS 응답 품질 및 재계약률 제고</text>
+        <text x="732" y="200" fill="#1d5bbf" font-size="12" font-weight="700" font-family="'Geist Mono', monospace" text-anchor="end">+₩50억</text>
+
+        <!-- Driver 3 -->
+        <rect x="504" y="244" width="240" height="72" rx="6" fill="#ffffff" stroke="#d5dde8" stroke-width="1.2"/>
+        <text x="520" y="268" fill="#0f2440" font-size="13" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif">③ 제조 수율 · 재고 최적화</text>
+        <text x="520" y="288" fill="#526072" font-size="11" font-family="'Pretendard', 'Noto Sans KR', sans-serif">돌발 정지 축소 · 안전재고 감축</text>
+        <text x="732" y="304" fill="#1b7a58" font-size="12" font-weight="700" font-family="'Geist Mono', monospace" text-anchor="end">+₩72억</text>
+
+        <!-- Driver 4 -->
+        <rect x="504" y="332" width="240" height="72" rx="6" fill="#ffffff" stroke="#d5dde8" stroke-width="1.2"/>
+        <text x="520" y="356" fill="#0f2440" font-size="13" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif">④ 간접비·업무 자동화 (순)</text>
+        <text x="520" y="376" fill="#526072" font-size="11" font-family="'Pretendard', 'Noto Sans KR', sans-serif">자동화 절감 +95억 - 플랫폼비 42억</text>
+        <text x="732" y="392" fill="#1b7a58" font-size="12" font-weight="700" font-family="'Geist Mono', monospace" text-anchor="end">+₩53억</text>
+
+        <!-- LEVEL 3: 4 ACTION CARDS -->
+        <!-- Action 1 -->
+        <rect x="792" y="52" width="396" height="72" rx="6" fill="#edf3fc" stroke="#1d5bbf" stroke-width="1.2"/>
+        <text x="808" y="76" fill="#0f2440" font-size="13" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif">RFP 분석 · 제안서 자동 생성 AI 도입</text>
+        <text x="808" y="96" fill="#526072" font-size="11" font-family="'Pretendard', 'Noto Sans KR', sans-serif">수주 전환율 +18% · 제안 작성 리드타임 -60% 단축</text>
+        <rect x="1044" y="96" width="132" height="20" rx="3" fill="#ffffff" stroke="#1d5bbf" stroke-width="0.8"/>
+        <text x="1110" y="110" fill="#1d5bbf" font-size="10" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif" text-anchor="middle">영업본부 · 2026 H2</text>
+
+        <!-- Action 2 -->
+        <rect x="792" y="140" width="396" height="72" rx="6" fill="#edf3fc" stroke="#1d5bbf" stroke-width="1.2"/>
+        <text x="808" y="164" fill="#0f2440" font-size="13" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif">고객센터 AI 어시스턴트 &amp; 이탈 예측 모델</text>
+        <text x="808" y="184" fill="#526072" font-size="11" font-family="'Pretendard', 'Noto Sans KR', sans-serif">상담 처리시간 -45% · VIP 고객 해지율 -2.1%p 개선</text>
+        <rect x="1044" y="184" width="132" height="20" rx="3" fill="#ffffff" stroke="#1d5bbf" stroke-width="0.8"/>
+        <text x="1110" y="198" fill="#1d5bbf" font-size="10" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif" text-anchor="middle">CS혁신팀 · 2026 H2</text>
+
+        <!-- Action 3 -->
+        <rect x="792" y="244" width="396" height="72" rx="6" fill="#f6f8fb" stroke="#d5dde8" stroke-width="1"/>
+        <text x="808" y="268" fill="#0f2440" font-size="13" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif">핵심 설비 예지보전 · 글로벌 SCM 수요예측</text>
+        <text x="808" y="288" fill="#526072" font-size="11" font-family="'Pretendard', 'Noto Sans KR', sans-serif">국내 3개 공장 비가동률 -25% · 안전재고 12% 절감</text>
+        <rect x="1044" y="288" width="132" height="20" rx="3" fill="#ffffff" stroke="#d5dde8" stroke-width="0.8"/>
+        <text x="1110" y="302" fill="#0f2440" font-size="10" font-weight="600" font-family="'Pretendard', 'Noto Sans KR', sans-serif" text-anchor="middle">생산/SCM · 2027</text>
+
+        <!-- Action 4 -->
+        <rect x="792" y="332" width="396" height="72" rx="6" fill="#f6f8fb" stroke="#d5dde8" stroke-width="1"/>
+        <text x="808" y="356" fill="#0f2440" font-size="13" font-weight="700" font-family="'Pretendard', 'Noto Sans KR', sans-serif">전사 레이크하우스 · 재무 결산/보고 자동화</text>
+        <text x="808" y="376" fill="#526072" font-size="11" font-family="'Pretendard', 'Noto Sans KR', sans-serif">수작업 월 420시간 해소 · 보고 리드타임 D+5 → 4시간</text>
+        <rect x="1044" y="376" width="132" height="20" rx="3" fill="#ffffff" stroke="#d5dde8" stroke-width="0.8"/>
+        <text x="1110" y="390" fill="#0f2440" font-size="10" font-weight="600" font-family="'Pretendard', 'Noto Sans KR', sans-serif" text-anchor="middle">DX추진단 · 2026~27</text>
+
+        <!-- Bottom Verification Note -->
+        <line x1="12" y1="418" x2="1188" y2="418" stroke="#d5dde8" stroke-width="0.8"/>
+        <text x="16" y="434" fill="#526072" font-size="10" font-family="'Pretendard', 'Noto Sans KR', sans-serif">MECE 검증: 매출 성장(+115억) + 원가/운영 순효율(+125억 = 설비·재고 +72억 + 업무자동화 +95억 - 플랫폼비 42억) = 순 영업이익 개선 +240억 원</text>
+      </svg>
+    </section>
+
+    <aside class="takeaway-strip">
+      <div class="takeaway-label">KEY TAKEAWAY</div>
+      <div class="takeaway-items">
+        <div><strong>중복·누락 없는 목표 분해:</strong> 전사 목표(+240억)를 4개 상호배타적 가치동인으로 분해하고 조직별 책임 KPI를 1:1 매핑.</div>
+        <div><strong>매출·비용 균형 포트폴리오:</strong> 매출 성장(48%)과 원가 절감(52%)의 균형 구성으로 경기 변동에 따른 하방 리스크 완충.</div>
+        <div><strong>2026 H2 조기 성과 창출:</strong> 상단 2개 Top-line 과제(영업·CS)를 선행 착수하여 1차년도 내 현업 체감 성과 및 ROI 조기 입증.</div>
+      </div>
+    </aside>
+
+    <footer class="slide-footer">
+      <span>Source: 경영기획실 · 각 사업부 KPI 워크숍 합의안(2026.12) · Note: 과제 간 중복 효과 제거(Net Basis) 기준</span>
+      <span class="page-num">05</span>
+    </footer>
+  </article>
+</body>
+</html>
