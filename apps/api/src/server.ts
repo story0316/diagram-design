@@ -1,9 +1,14 @@
 import http, { type IncomingMessage, type ServerResponse } from "node:http";
 import {
   applyPatches,
+  bindCsvToBarChart,
+  bindCsvToGantt,
+  bindCsvToWaterfall,
   CONSULTING_KR_SAMPLE_DECK,
   DeckIRSchema,
+  EXTENDED_13_SAMPLE_DECK,
   PatchOpSchema,
+  planSmartPatch,
   resolveTheme,
   THEME_LIST,
 } from "@diagram-design/ir";
@@ -52,7 +57,7 @@ export function createApiServer(): http.Server {
 
     try {
       if (method === "GET" && url.pathname === "/api/health") {
-        sendJson(res, 200, { ok: true, service: "diagram-design-api", version: "3.0.0-alpha.1" });
+        sendJson(res, 200, { ok: true, service: "diagram-design-api", version: "3.0.0-alpha.2" });
         return;
       }
 
@@ -63,6 +68,11 @@ export function createApiServer(): http.Server {
 
       if (method === "GET" && url.pathname === "/api/sample-deck") {
         sendJson(res, 200, CONSULTING_KR_SAMPLE_DECK);
+        return;
+      }
+
+      if (method === "GET" && url.pathname === "/api/sample-deck-13") {
+        sendJson(res, 200, EXTENDED_13_SAMPLE_DECK);
         return;
       }
 
@@ -94,6 +104,49 @@ export function createApiServer(): http.Server {
         const deck = DeckIRSchema.parse(body.deck);
         const ops = z.array(PatchOpSchema).parse(body.ops);
         const updated = applyPatches(deck, ops);
+        sendJson(res, 200, { deck: updated, qa: validateDeck(updated) });
+        return;
+      }
+
+      if (method === "POST" && url.pathname === "/api/smart-patch") {
+        const body = (await readJsonBody(req)) as {
+          deck: unknown;
+          activeSlideId?: string;
+          prompt: string;
+        };
+        const deck = DeckIRSchema.parse(body.deck);
+        const prompt = z.string().min(1).parse(body.prompt);
+        const activeSlideId = body.activeSlideId || deck.slides[0].id;
+        const plan = planSmartPatch(deck, activeSlideId, prompt);
+        const updated = applyPatches(deck, plan.ops);
+        sendJson(res, 200, { plan, deck: updated, qa: validateDeck(updated) });
+        return;
+      }
+
+      if (method === "POST" && url.pathname === "/api/bind-csv") {
+        const body = (await readJsonBody(req)) as {
+          deck: unknown;
+          slideId: string;
+          csv: string;
+        };
+        const deck = DeckIRSchema.parse(body.deck);
+        const slideId = z.string().min(1).parse(body.slideId);
+        const csv = z.string().min(1).parse(body.csv);
+        const target = deck.slides.find((s) => s.id === slideId);
+        if (!target) throw new Error(`Slide not found: ${slideId}`);
+        let nextSlide = target;
+        if (target.kind === "bar-chart") {
+          nextSlide = { ...target, data: bindCsvToBarChart(csv, target.data) };
+        } else if (target.kind === "roadmap-waterfall") {
+          nextSlide = { ...target, data: bindCsvToWaterfall(csv, target.data) };
+        } else if (target.kind === "gantt") {
+          nextSlide = { ...target, data: bindCsvToGantt(csv, target.data) };
+        } else {
+          throw new Error(`Unsupported slide kind for CSV binding: ${target.kind}`);
+        }
+        const updated = applyPatches(deck, [
+          { op: "replace-slide", slideId, slide: nextSlide },
+        ]);
         sendJson(res, 200, { deck: updated, qa: validateDeck(updated) });
         return;
       }

@@ -2,10 +2,15 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   applyPatches,
+  bindCsvToBarChart,
+  bindCsvToGantt,
+  bindCsvToWaterfall,
   CONSULTING_KR_SAMPLE_DECK,
   DeckIRSchema,
   DIAGRAM_KINDS,
+  EXTENDED_13_SAMPLE_DECK,
   PatchOpSchema,
+  planSmartPatch,
   resolveTheme,
   SlideSpecSchema,
   THEME_LIST,
@@ -29,7 +34,7 @@ export const MCP_TOOL_DEFINITIONS = [
   {
     name: "list_diagram_types",
     description:
-      "List supported IR diagram kinds, built-in themes/Corporate CI presets, and sample deck metadata.",
+      "List all 13 supported IR diagram kinds, built-in themes/Corporate CI presets, and sample deck metadata.",
     inputSchema: { type: "object", properties: {} },
   },
   {
@@ -56,6 +61,34 @@ export const MCP_TOOL_DEFINITIONS = [
         ops: { type: "array", items: { type: "object" } },
       },
       required: ["deck", "ops"],
+    },
+  },
+  {
+    name: "smart_patch",
+    description:
+      "Convert a natural-language Korean/English command into validated PatchOp[] mutations and apply them to a DeckIR.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        deck: { type: "object" },
+        activeSlideId: { type: "string" },
+        prompt: { type: "string" },
+      },
+      required: ["deck", "prompt"],
+    },
+  },
+  {
+    name: "bind_csv_data",
+    description:
+      "Parse CSV/TSV text and bind rows directly into a bar-chart, roadmap-waterfall, or gantt slide.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        deck: { type: "object" },
+        slideId: { type: "string" },
+        csv: { type: "string" },
+      },
+      required: ["deck", "slideId", "csv"],
     },
   },
   {
@@ -121,6 +154,11 @@ export async function handleToolCall(
           slideCount: CONSULTING_KR_SAMPLE_DECK.slides.length,
           slideIds: CONSULTING_KR_SAMPLE_DECK.slides.map((s) => s.id),
         },
+        extendedDeck: {
+          title: EXTENDED_13_SAMPLE_DECK.title,
+          slideCount: EXTENDED_13_SAMPLE_DECK.slides.length,
+          slideIds: EXTENDED_13_SAMPLE_DECK.slides.map((s) => s.id),
+        },
       };
     }
 
@@ -165,6 +203,42 @@ export async function handleToolCall(
       const updated = applyPatches(deck, ops);
       const qa = validateDeck(updated);
       return { deck: updated, qa };
+    }
+
+    case "smart_patch": {
+      const deck = DeckIRSchema.parse(args.deck);
+      const prompt = z.string().min(1).parse(args.prompt);
+      const activeSlideId =
+        typeof args.activeSlideId === "string" && args.activeSlideId
+          ? args.activeSlideId
+          : deck.slides[0].id;
+      const plan = planSmartPatch(deck, activeSlideId, prompt);
+      const updated = applyPatches(deck, plan.ops);
+      return { plan, deck: updated, qa: validateDeck(updated) };
+    }
+
+    case "bind_csv_data": {
+      const deck = DeckIRSchema.parse(args.deck);
+      const slideId = z.string().min(1).parse(args.slideId);
+      const csv = z.string().min(1).parse(args.csv);
+      const target = deck.slides.find((s) => s.id === slideId);
+      if (!target) throw new Error(`Slide not found: ${slideId}`);
+
+      let nextSlide = target;
+      if (target.kind === "bar-chart") {
+        nextSlide = { ...target, data: bindCsvToBarChart(csv, target.data) };
+      } else if (target.kind === "roadmap-waterfall") {
+        nextSlide = { ...target, data: bindCsvToWaterfall(csv, target.data) };
+      } else if (target.kind === "gantt") {
+        nextSlide = { ...target, data: bindCsvToGantt(csv, target.data) };
+      } else {
+        throw new Error(`CSV binding is supported on bar-chart, roadmap-waterfall, and gantt (got ${target.kind})`);
+      }
+
+      const updated = applyPatches(deck, [
+        { op: "replace-slide", slideId, slide: nextSlide },
+      ]);
+      return { deck: updated, qa: validateDeck(updated) };
     }
 
     case "validate_diagram": {

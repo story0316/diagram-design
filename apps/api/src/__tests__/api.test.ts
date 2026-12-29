@@ -1,6 +1,6 @@
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { CONSULTING_KR_SAMPLE_DECK } from "@diagram-design/ir";
+import { CONSULTING_KR_SAMPLE_DECK, EXTENDED_13_SAMPLE_DECK } from "@diagram-design/ir";
 import { createApiServer } from "../server.js";
 
 describe("@diagram-design/api", () => {
@@ -25,7 +25,7 @@ describe("@diagram-design/api", () => {
       }),
   );
 
-  it("serves health, themes, and sample-deck endpoints", async () => {
+  it("serves health, themes, sample-deck, and sample-deck-13 endpoints", async () => {
     const h = await fetch(`${baseUrl}/api/health`).then((r) => r.json());
     expect(h.ok).toBe(true);
 
@@ -34,9 +34,12 @@ describe("@diagram-design/api", () => {
 
     const d = await fetch(`${baseUrl}/api/sample-deck`).then((r) => r.json());
     expect(d.slides.length).toBe(7);
+
+    const d13 = await fetch(`${baseUrl}/api/sample-deck-13`).then((r) => r.json());
+    expect(d13.slides.length).toBe(13);
   });
 
-  it("handles render, validate, patch, brand extract, and pptx binary export", async () => {
+  it("handles render, validate, patch, smart-patch, bind-csv, brand extract, and pptx binary export", async () => {
     const qa = await fetch(`${baseUrl}/api/validate`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -54,6 +57,30 @@ describe("@diagram-design/api", () => {
     }).then((r) => r.json());
     expect(patched.deck.theme).toBe("consulting-samsung");
 
+    const smart = await fetch(`${baseUrl}/api/smart-patch`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        deck: EXTENDED_13_SAMPLE_DECK,
+        activeSlideId: EXTENDED_13_SAMPLE_DECK.slides[0].id,
+        prompt: "테마를 차콜로 바꾸고 시퀀스 추가",
+      }),
+    }).then((r) => r.json());
+    expect(smart.deck.theme).toBe("consulting-charcoal");
+    expect(smart.deck.slides.length).toBe(14);
+
+    const barSlide = EXTENDED_13_SAMPLE_DECK.slides.find((s) => s.kind === "bar-chart")!;
+    const csvBound = await fetch(`${baseUrl}/api/bind-csv`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        deck: EXTENDED_13_SAMPLE_DECK,
+        slideId: barSlide.id,
+        csv: "label,value,sublabel,focal\n제조,520,핵심,true\n물류,340,보조,false",
+      }),
+    }).then((r) => r.json());
+    expect(csvBound.qa.errorCount).toBe(0);
+
     const brand = await fetch(`${baseUrl}/api/brand/extract`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -67,7 +94,7 @@ describe("@diagram-design/api", () => {
     const pptxRes = await fetch(`${baseUrl}/api/export/pptx`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(CONSULTING_KR_SAMPLE_DECK),
+      body: JSON.stringify(EXTENDED_13_SAMPLE_DECK),
     });
     expect(pptxRes.status).toBe(200);
     const bytes = new Uint8Array(await pptxRes.arrayBuffer());

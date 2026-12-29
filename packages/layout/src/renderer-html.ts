@@ -1,4 +1,4 @@
-import type { BrandTokens, DeckIR, SlideSpec } from "@diagram-design/ir";
+import type { BrandTokens, DeckIR, SlideMaster, SlideSpec } from "@diagram-design/ir";
 import { resolveTheme } from "@diagram-design/ir";
 import { escapeHtml } from "./grid.js";
 import { renderSlideSvg } from "./renderer-svg.js";
@@ -13,7 +13,11 @@ function renderActionTitleHtml(title: string, highlightPhrase?: string): string 
   return `${escapeHtml(before)}<span class="highlight">${escapeHtml(highlightPhrase)}</span>${escapeHtml(after)}`;
 }
 
-export function renderSlideBodyHtml(slide: SlideSpec, tokens: BrandTokens): string {
+export function renderSlideBodyHtml(
+  slide: SlideSpec,
+  tokens: BrandTokens,
+  master?: SlideMaster,
+): string {
   const { svg } = renderSlideSvg(slide, tokens);
   const chrome = slide.chrome;
 
@@ -42,11 +46,24 @@ export function renderSlideBodyHtml(slide: SlideSpec, tokens: BrandTokens): stri
     .filter(Boolean)
     .join(" · ");
 
+  const confBadge =
+    master?.confidentiality && master.confidentiality !== "NONE"
+      ? `<span class="badge-conf">${escapeHtml(master.confidentiality)}</span>`
+      : "";
+
+  const rightFooter = [
+    master?.companyName ?? "",
+    master?.footerRightPrefix ?? "",
+    chrome?.pageNumber ?? "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   return `<article class="slide">
   <header class="slide-header">
     <div class="header-meta">
       <span class="kicker">${escapeHtml(chrome?.kicker ?? "")}</span>
-      ${chrome?.badge ? `<span class="badge">${escapeHtml(chrome.badge)}</span>` : ""}
+      <span class="badges">${confBadge}${chrome?.badge ? `<span class="badge">${escapeHtml(chrome.badge)}</span>` : ""}</span>
     </div>
     <h1 class="action-title">${renderActionTitleHtml(chrome?.actionTitle ?? slide.id, chrome?.highlightPhrase)}</h1>
   </header>
@@ -54,7 +71,7 @@ export function renderSlideBodyHtml(slide: SlideSpec, tokens: BrandTokens): stri
   ${takeawaysHtml}
   <footer class="slide-footer">
     <span>${escapeHtml(footerLeft)}</span>
-    <span class="page-num">${escapeHtml(chrome?.pageNumber ?? "")}</span>
+    <span class="page-num">${escapeHtml(rightFooter)}</span>
   </footer>
 </article>`;
 }
@@ -88,7 +105,9 @@ body {
 .slide-header { padding-bottom: 14px; border-bottom: 1px solid ${tokens.border}; margin-bottom: 14px; }
 .header-meta { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .kicker { font-size: 11px; font-weight: 600; color: ${tokens.accent}; letter-spacing: -0.01em; }
+.badges { display: inline-flex; align-items: center; gap: 6px; }
 .badge { font-family: ${tokens.fontMono}; font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: ${tokens.navy}; background: ${tokens.surface}; border: 1px solid ${tokens.border}; padding: 3px 8px; border-radius: 4px; }
+.badge-conf { font-family: ${tokens.fontMono}; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: ${tokens.alert}; background: ${tokens.alertTint}; border: 1px solid ${tokens.alert}; padding: 3px 8px; border-radius: 4px; }
 .action-title { font-size: 20px; font-weight: 700; line-height: 1.35; letter-spacing: -0.03em; color: ${tokens.navy}; }
 .action-title .highlight { color: ${tokens.accent}; }
 .slide-body { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; }
@@ -106,7 +125,11 @@ body {
 @media print { body { background: ${tokens.paper}; padding: 0; gap: 0; } .slide { border: none; border-top: 4px solid ${tokens.navy}; } }`;
 }
 
-export function renderSlideHtml(slide: SlideSpec, tokens: BrandTokens): string {
+export function renderSlideHtml(
+  slide: SlideSpec,
+  tokens: BrandTokens,
+  master?: SlideMaster,
+): string {
   const title = slide.chrome?.actionTitle ?? slide.id;
   return `<!DOCTYPE html>
 <html lang="ko">
@@ -118,7 +141,7 @@ export function renderSlideHtml(slide: SlideSpec, tokens: BrandTokens): string {
   <style>${getSlideCss(tokens)}</style>
 </head>
 <body>
-${renderSlideBodyHtml(slide, tokens)}
+${renderSlideBodyHtml(slide, tokens, master)}
 </body>
 </html>
 `;
@@ -127,7 +150,7 @@ ${renderSlideBodyHtml(slide, tokens)}
 export function renderDeckHtml(deck: DeckIR): string {
   const tokens = resolveTheme(deck.theme, deck.customTokens);
   const slidesHtml = deck.slides
-    .map((s) => renderSlideBodyHtml(s, tokens))
+    .map((s) => renderSlideBodyHtml(s, tokens, deck.master))
     .join("\n");
   return `<!DOCTYPE html>
 <html lang="ko">

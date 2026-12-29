@@ -9,10 +9,20 @@ import {
   type IssueTreeData,
   type QuadrantData,
   type RoadmapWaterfallData,
+  type SlideMaster,
   type SlideSpec,
   type ValueChainData,
 } from "@diagram-design/ir";
 import { computeHarveyTotals, snap4 } from "@diagram-design/layout";
+import {
+  renderBarChartPptx,
+  renderFlowchartPptx,
+  renderGanttPptx,
+  renderLoopPptx,
+  renderOrgChartPptx,
+  renderSequencePptx,
+  type PptxHelpers,
+} from "./pptx-extra.js";
 
 type PptxInstance = InstanceType<typeof PptxGenJSModule>;
 type PptxSlide = ReturnType<PptxInstance["addSlide"]>;
@@ -127,7 +137,14 @@ function addArrowLine(
   });
 }
 
-function addChrome(slide: PptxSlide, spec: SlideSpec, t: BrandTokens, pageNum: number): void {
+function addChrome(
+  slide: PptxSlide,
+  spec: SlideSpec,
+  t: BrandTokens,
+  pageNum: number,
+  master?: SlideMaster,
+): void {
+  const fontFace = master?.pptxFontFace ?? KR_FONT;
   slide.background = { color: hex(t.paper) };
 
   // Top navy accent bar
@@ -145,14 +162,40 @@ function addChrome(slide: PptxSlide, spec: SlideSpec, t: BrandTokens, pageNum: n
   slide.addText(chrome?.kicker ?? spec.kind.toUpperCase(), {
     x: 0.42,
     y: 0.24,
-    w: 9.5,
+    w: 8.6,
     h: 0.26,
-    fontFace: KR_FONT,
+    fontFace,
     fontSize: 9.5,
     bold: true,
     color: hex(t.accent),
     margin: 0,
   });
+
+  // Master confidentiality pill
+  if (master?.confidentiality && master.confidentiality !== "NONE") {
+    slide.addShape("roundRect", {
+      x: 9.12,
+      y: 0.22,
+      w: 1.4,
+      h: 0.28,
+      fill: { color: hex(t.alertTint) },
+      line: { color: hex(t.alert), pt: 0.8 },
+      rectRadius: 0.05,
+    });
+    slide.addText(master.confidentiality, {
+      x: 9.12,
+      y: 0.22,
+      w: 1.4,
+      h: 0.28,
+      fontFace,
+      fontSize: 8,
+      bold: true,
+      color: hex(t.alert),
+      align: "center",
+      valign: "middle",
+      margin: 0,
+    });
+  }
 
   // Badge pill
   if (chrome?.badge) {
@@ -196,7 +239,7 @@ function addChrome(slide: PptxSlide, spec: SlideSpec, t: BrandTokens, pageNum: n
         y: 0.52,
         w: 12.5,
         h: 0.72,
-        fontFace: KR_FONT,
+        fontFace,
         fontSize: 15.5,
         valign: "middle",
         margin: 0,
@@ -208,7 +251,7 @@ function addChrome(slide: PptxSlide, spec: SlideSpec, t: BrandTokens, pageNum: n
       y: 0.52,
       w: 12.5,
       h: 0.72,
-      fontFace: KR_FONT,
+      fontFace,
       fontSize: 15.5,
       bold: true,
       color: hex(t.navy),
@@ -268,7 +311,7 @@ function addChrome(slide: PptxSlide, spec: SlideSpec, t: BrandTokens, pageNum: n
           y: 6.26,
           w: colW - 0.16,
           h: 0.66,
-          fontFace: KR_FONT,
+          fontFace,
           fontSize: 8.8,
           valign: "middle",
           margin: 2,
@@ -284,6 +327,13 @@ function addChrome(slide: PptxSlide, spec: SlideSpec, t: BrandTokens, pageNum: n
   ]
     .filter(Boolean)
     .join(" · ");
+  const footerRight = [
+    master?.companyName ?? "",
+    master?.footerRightPrefix ?? "",
+    chrome?.pageNumber ?? String(pageNum).padStart(2, "0"),
+  ]
+    .filter(Boolean)
+    .join(" · ");
   slide.addShape("line", {
     x: 0.42,
     y: 7.06,
@@ -294,20 +344,20 @@ function addChrome(slide: PptxSlide, spec: SlideSpec, t: BrandTokens, pageNum: n
   slide.addText(footerLeft, {
     x: 0.42,
     y: 7.1,
-    w: 11.4,
+    w: 9.4,
     h: 0.28,
-    fontFace: KR_FONT,
+    fontFace,
     fontSize: 7.5,
     color: hex(t.muted),
     margin: 0,
   });
-  slide.addText(chrome?.pageNumber ?? String(pageNum).padStart(2, "0"), {
-    x: 12.12,
+  slide.addText(footerRight, {
+    x: 9.9,
     y: 7.1,
-    w: 0.8,
+    w: 3.02,
     h: 0.28,
     fontFace: MONO_FONT,
-    fontSize: 8.5,
+    fontSize: 8,
     bold: true,
     color: hex(t.navy),
     align: "right",
@@ -788,13 +838,25 @@ export function buildPptxPresentation(deck: DeckIR): PptxInstance {
   const pptx = new PptxCtor();
   pptx.layout = "LAYOUT_WIDE"; // 13.333" x 7.5" (16:9)
   pptx.title = deck.title;
-  pptx.author = "Diagram Design Platform";
+  pptx.author = deck.master?.companyName ?? "Diagram Design Platform";
 
   const tokens = resolveTheme(deck.theme, deck.customTokens);
+  const helpers: PptxHelpers = {
+    font: deck.master?.pptxFontFace ?? KR_FONT,
+    mono: MONO_FONT,
+    sx,
+    sy,
+    sw,
+    sh,
+    hex,
+    addBox,
+    addText,
+    addArrowLine,
+  };
 
   deck.slides.forEach((spec, idx) => {
     const slide = pptx.addSlide();
-    addChrome(slide, spec, tokens, idx + 1);
+    addChrome(slide, spec, tokens, idx + 1, deck.master);
     switch (spec.kind) {
       case "as-is-to-be":
         renderAsIsToBePptx(slide, spec.data, tokens);
@@ -816,6 +878,24 @@ export function buildPptxPresentation(deck: DeckIR): PptxInstance {
         break;
       case "architecture":
         renderArchitecturePptx(slide, spec.data, tokens, spec.layoutOverrides);
+        break;
+      case "flowchart":
+        renderFlowchartPptx(slide, spec.data, tokens, helpers, spec.layoutOverrides);
+        break;
+      case "sequence":
+        renderSequencePptx(slide, spec.data, tokens, helpers);
+        break;
+      case "gantt":
+        renderGanttPptx(slide, spec.data, tokens, helpers);
+        break;
+      case "org-chart":
+        renderOrgChartPptx(slide, spec.data, tokens, helpers);
+        break;
+      case "bar-chart":
+        renderBarChartPptx(slide, spec.data, tokens, helpers);
+        break;
+      case "loop":
+        renderLoopPptx(slide, spec.data, tokens, helpers);
         break;
     }
   });

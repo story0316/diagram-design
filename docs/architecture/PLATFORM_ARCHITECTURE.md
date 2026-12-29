@@ -40,7 +40,7 @@
               └── @diagram-design/studio      (uses ir, layout, qa, exporter)
 ```
 
-- **Browser safety invariant**: Core exports of `ir`, `layout`, `qa`, and `exporter` (`index.ts`, `svg.ts`, `html.ts`, `pptx.ts`) contain **zero `node:fs` / `node:path` imports**, allowing the exact same compiler and exporter to run inside Vite browsers (`apps/studio`), Node APIs (`apps/api`), and MCP servers (`packages/mcp-server`). Filesystem I/O lives exclusively in `packages/exporter/src/cli.ts` and `packages/mcp-server/src/tools.ts`.
+- **Browser safety invariant**: Core exports of `ir`, `layout`, `qa`, and `exporter` (`index.ts`, `svg.ts`, `html.ts`, `pptx.ts`, `pptx-extra.ts`) contain **zero `node:fs` / `node:path` imports**, allowing the exact same compiler and exporter to run inside Vite browsers (`apps/studio`), Node APIs (`apps/api`), and MCP servers (`packages/mcp-server`). Filesystem I/O lives exclusively in `packages/exporter/src/cli.ts` and `packages/mcp-server/src/tools.ts`.
 
 ---
 
@@ -58,19 +58,20 @@ diagram-design/
 │   └── architecture/
 │       └── PLATFORM_ARCHITECTURE.md
 ├── examples/
-│   ├── consulting-kr-deck.ir.json
+│   ├── consulting-kr-deck.ir.json     # Canonical 7-slide Korean consulting deck IR
+│   ├── extended-13-deck.ir.json       # Extended 13-slide deck covering all 13 IR diagram kinds + SlideMaster
 │   └── brand-kits/
 │       ├── sample-brand.css
 │       └── sample-figma-tokens.json
 ├── packages/
-│   ├── ir/                  # Layer 1: Unified IR schema, themes, patch ops, canonical fixture
-│   ├── layout/              # Layer 2: 4px grid, KR/EN metrics, orthogonal router, SVG/HTML compiler
-│   ├── qa/                  # Layer 3: Contrast + remediation, geometry audit, math check, Brand Kit extractor
-│   ├── exporter/            # Layer 4: Browser- & Node-safe SVG, HTML, native editable PPTX compiler, CLI
-│   └── mcp-server/          # Layer 5: Official stdio MCP server exposing 6 design tools
+│   ├── ir/                  # Layer 1: Unified IR schema (13 kinds + SlideMaster), 7 themes, patch ops, CSV binder, Smart Patch planner
+│   ├── layout/              # Layer 2: 4px grid, KR/EN metrics, orthogonal router, 13-kind SVG & SlideMaster HTML compiler
+│   ├── qa/                  # Layer 3: Contrast + remediation, geometry audit, math/Gantt check, Brand Kit extractor
+│   ├── exporter/            # Layer 4: Browser- & Node-safe SVG, HTML, 13-kind native editable PPTX compiler + SlideMaster, CLI
+│   └── mcp-server/          # Layer 5: Official stdio MCP server exposing 8 design tools
 └── apps/
-    ├── api/                 # Layer 5: Headless REST API (node:http)
-    └── studio/              # Layer 5: 3-Way React + Vite Interactive Design Studio
+    ├── api/                 # Layer 5: Headless REST API (node:http, incl. /api/sample-deck-13, /api/smart-patch, /api/bind-csv)
+    └── studio/              # Layer 5: 3-Way React + Vite Interactive Design Studio (13-kind picker, Smart Patch bar, CSV/Master tab)
 ```
 
 ---
@@ -85,6 +86,6 @@ Existing plugin paths (`.claude-plugin/`, `.codex-plugin/`, `commands/`, `skills
 
 | Phase | Scope | Status |
 |---|---|---|
-| **Phase 1 (Current)** | Monorepo structure, Unified IR (7 kinds + 7 themes), Deterministic SVG/HTML compiler, KR/EN text metrics, WCAG/Geometry/Math QA + Brand Kit extractor, Native editable `.pptx` compiler, stdio MCP Server, Headless REST API, 3-Way Studio MVP | In progress |
-| **Phase 2** | Full 33-type IR coverage, `.potx` slide master inheritance, localized AI JSON-Patch assistant, CSV/Sheets live chart binding, multi-slide layout morphing | Planned |
-| **Phase 3** | Figma plugin handoff, org-wide Brand Lock, 300+ domain icon library, GitOps Living Architecture PR hooks, SSO/VPC enterprise deployment | Planned |
+| **Phase 1** | Monorepo structure, Unified IR (7 kinds + 7 themes), Deterministic SVG/HTML compiler, KR/EN text metrics, WCAG/Geometry/Math QA + Brand Kit extractor, Native editable `.pptx` compiler, stdio MCP Server, Headless REST API, 3-Way Studio MVP | Completed |
+| **Phase 2** | 13-kind IR coverage (`flowchart`, `sequence`, `gantt`, `org-chart`, `bar-chart`, `loop` added across SVG + native PPTX), `SlideMaster` corporate header/confidentiality/footer & font binding, CSV/TSV live data binding with Waterfall auto-reconciliation, deterministic Korean/English Smart Patch planner, 8 MCP tools, Studio Smart Patch bar & `CSV·마스터` inspector | Completed |
+| **Phase 3** | Remaining catalog types & `.potx` binary import, Figma plugin handoff, org-wide Brand Lock, 300+ domain icon library, GitOps Living Architecture PR hooks, SSO/VPC enterprise deployment | Planned |
