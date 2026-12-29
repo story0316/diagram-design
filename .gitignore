@@ -1,2 +1,8 @@
 .claude/
 .mcp.json
+node_modules/
+dist/
+.vite/
+exports/
+coverage/
+*.tsbuildinfo

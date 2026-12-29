@@ -1,0 +1,90 @@
+# Diagram Design Platform Architecture (5-Layer Stack)
+
+> **Design-System-First, Deterministic Visual Platform**  
+> A single versioned Intermediate Representation (IR) drives web canvas editing, structured YAML/JSON sync, AI patch operations, automated visual/math QA, MCP tool calls, and lossless exports (HTML, PPT-safe SVG, native editable `.pptx`).
+
+---
+
+## 1. 5-Layer Architecture
+
+```text
+┌─────────────────────────────────────────────────────────────────────────┐
+│ Layer 5 · Distribution & Ecosystem                                      │
+│  apps/studio (3-Way Web Studio) │ packages/mcp-server │ apps/api (REST) │
+├─────────────────────────────────────────────────────────────────────────┤
+│ Layer 4 · Multi-Target Lossless Exporters                               │
+│  packages/exporter (Native Editable .pptx, PPT-Safe/Figma SVG, HTML, CLI)│
+├─────────────────────────────────────────────────────────────────────────┤
+│ Layer 3 · Design Governance & Visual QA Engine                          │
+│  packages/qa (WCAG AA Contrast, Geometry Linter, Math Audit, Brand Kit) │
+├─────────────────────────────────────────────────────────────────────────┤
+│ Layer 2 · Deterministic Layout & Typography Engine (Core IP)            │
+│  packages/layout (4px Grid, KR/EN Width Metrics, r=8 Orthogonal Router) │
+├─────────────────────────────────────────────────────────────────────────┤
+│ Layer 1 · Unified Diagram & Slide IR                                    │
+│  packages/ir (Zod Schema, 7 Built-in Themes, Immutable Patch Engine)    │
+└─────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## 2. Dependency DAG
+
+```text
+@diagram-design/ir
+  └── @diagram-design/layout
+        ├── @diagram-design/qa
+        └── @diagram-design/exporter
+              ├── @diagram-design/mcp-server  (uses ir, layout, qa, exporter)
+              ├── @diagram-design/api         (uses ir, layout, qa, exporter)
+              └── @diagram-design/studio      (uses ir, layout, qa, exporter)
+```
+
+- **Browser safety invariant**: Core exports of `ir`, `layout`, `qa`, and `exporter` (`index.ts`, `svg.ts`, `html.ts`, `pptx.ts`) contain **zero `node:fs` / `node:path` imports**, allowing the exact same compiler and exporter to run inside Vite browsers (`apps/studio`), Node APIs (`apps/api`), and MCP servers (`packages/mcp-server`). Filesystem I/O lives exclusively in `packages/exporter/src/cli.ts` and `packages/mcp-server/src/tools.ts`.
+
+---
+
+## 3. Repository Layout
+
+```text
+diagram-design/
+├── .claude-plugin/          # Preserved Claude Code plugin manifest
+├── .codex-plugin/           # Preserved Codex plugin manifest
+├── commands/                # Preserved slash commands (/diagram-design:export)
+├── skills/diagram-design/   # Preserved skill, 27+ specs, gallery, and templates
+├── scripts/                 # Preserved Python skin linter, icon builder, 16:9 PNG/SVG exporter
+├── docs/
+│   ├── screenshots/
+│   └── architecture/
+│       └── PLATFORM_ARCHITECTURE.md
+├── examples/
+│   ├── consulting-kr-deck.ir.json
+│   └── brand-kits/
+│       ├── sample-brand.css
+│       └── sample-figma-tokens.json
+├── packages/
+│   ├── ir/                  # Layer 1: Unified IR schema, themes, patch ops, canonical fixture
+│   ├── layout/              # Layer 2: 4px grid, KR/EN metrics, orthogonal router, SVG/HTML compiler
+│   ├── qa/                  # Layer 3: Contrast + remediation, geometry audit, math check, Brand Kit extractor
+│   ├── exporter/            # Layer 4: Browser- & Node-safe SVG, HTML, native editable PPTX compiler, CLI
+│   └── mcp-server/          # Layer 5: Official stdio MCP server exposing 6 design tools
+└── apps/
+    ├── api/                 # Layer 5: Headless REST API (node:http)
+    └── studio/              # Layer 5: 3-Way React + Vite Interactive Design Studio
+```
+
+---
+
+## 4. Backward Compatibility Guarantee
+
+Existing plugin paths (`.claude-plugin/`, `.codex-plugin/`, `commands/`, `skills/diagram-design/`, and `scripts/*.py`) remain untouched so standalone skill installs, Claude Code / Codex plugins, and `python3 scripts/lint-skin.py --all --baseline` continue to pass identically.
+
+---
+
+## 5. Phased Roadmap
+
+| Phase | Scope | Status |
+|---|---|---|
+| **Phase 1 (Current)** | Monorepo structure, Unified IR (7 kinds + 7 themes), Deterministic SVG/HTML compiler, KR/EN text metrics, WCAG/Geometry/Math QA + Brand Kit extractor, Native editable `.pptx` compiler, stdio MCP Server, Headless REST API, 3-Way Studio MVP | In progress |
+| **Phase 2** | Full 33-type IR coverage, `.potx` slide master inheritance, localized AI JSON-Patch assistant, CSV/Sheets live chart binding, multi-slide layout morphing | Planned |
+| **Phase 3** | Figma plugin handoff, org-wide Brand Lock, 300+ domain icon library, GitOps Living Architecture PR hooks, SSO/VPC enterprise deployment | Planned |
