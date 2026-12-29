@@ -1,11 +1,19 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   applyPatches,
-  CONSULTING_KR_SAMPLE_DECK,
+  bindCsvToBarChart,
+  bindCsvToGantt,
+  bindCsvToWaterfall,
+  createTemplateSlide,
+  DIAGRAM_KINDS,
+  EXTENDED_13_SAMPLE_DECK,
+  planSmartPatch,
+  resolveTheme,
   SlideSpecSchema,
   THEME_LIST,
-  resolveTheme,
   type DeckIR,
+  type DiagramKind,
+  type SlideMaster,
   type SlideSpec,
   type ThemeId,
 } from "@diagram-design/ir";
@@ -52,6 +60,28 @@ const SAMPLE_FIGMA_JSON = JSON.stringify(
   2,
 );
 
+const SAMPLE_BAR_CSV = `label,value,sublabel,focal
+설비 예지보전 AI,112,생산본부 · 비가동 -28%,true
+영업 RFP 자동화,94,영업본부 · 전환율 +21%,true
+고객센터 AI 코파일럿,41,CS혁신팀 · 응대 -48%,false
+재무 결산 자동화,32,재무/DX · 월 450시간,false
+글로벌 SCM 최적화,26,SCM팀 · 재고 -15%,false`;
+
+const SAMPLE_WATERFALL_CSV = `label,sublabel,value,kind
+2026 기준,(OPM 8.4%),1200,base
+업무 자동화,운영비 절감,110,positive
+영업·CS AI,전환율 상승,130,positive
+예지보전·SCM,수율·재고,80,positive
+플랫폼 비용,상각·운영비,-40,negative
+2028 목표,(OPM 10.6%),1480,total`;
+
+const SAMPLE_GANTT_CSV = `group,name,start,duration,tone,milestone
+기반 플랫폼,레이크하우스 1차 구축,0,2.0,navy,false
+Q1 파일럿,고객센터·RFP AI 오픈,0.4,1.6,accent,false
+게이트,Stage-Gate 1 임원 심의,2.0,0.3,accent,true
+현장 확산,국내 공장 예지보전 확산,2.0,2.5,positive,false
+전사 내재화,해외 법인·AI CoE 확산,3.2,2.8,muted,false`;
+
 function downloadBlob(data: BlobPart, mime: string, filename: string): void {
   const blob = new Blob([data], { type: mime });
   const url = URL.createObjectURL(blob);
@@ -64,20 +94,29 @@ function downloadBlob(data: BlobPart, mime: string, filename: string): void {
 
 export function App(): React.ReactElement {
   const [deck, setDeck] = useState<DeckIR>(() =>
-    JSON.parse(JSON.stringify(CONSULTING_KR_SAMPLE_DECK)) as DeckIR,
+    JSON.parse(JSON.stringify(EXTENDED_13_SAMPLE_DECK)) as DeckIR,
   );
   const [activeIdx, setActiveIdx] = useState(0);
-  const [inspectorTab, setInspectorTab] = useState<"props" | "ir" | "brand">("props");
+  const [inspectorTab, setInspectorTab] = useState<"props" | "ir" | "data" | "brand">("props");
   const [fitMode, setFitMode] = useState(true);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [exportStatus, setExportStatus] = useState<string>("");
+  const [newSlideKind, setNewSlideKind] = useState<DiagramKind>("bar-chart");
 
-  // IR JSON editor state
+  // Smart Patch command bar
+  const [cmdText, setCmdText] = useState("");
+  const [cmdFeedback, setCmdFeedback] = useState<string | null>(null);
+
+  // IR JSON editor
   const activeSlide = deck.slides[activeIdx] ?? deck.slides[0];
   const [irText, setIrText] = useState(() => JSON.stringify(activeSlide, null, 2));
   const [irError, setIrError] = useState<string | null>(null);
 
-  // Brand Kit extractor state
+  // CSV Data Binding editor
+  const [csvText, setCsvText] = useState(SAMPLE_BAR_CSV);
+  const [csvStatus, setCsvStatus] = useState<string | null>(null);
+
+  // Brand Kit extractor
   const [brandFormat, setBrandFormat] = useState<"css" | "json">("css");
   const [brandInput, setBrandInput] = useState(SAMPLE_CSS_BRAND);
   const [brandResult, setBrandResult] = useState<BrandExtractResult | null>(null);
@@ -87,7 +126,11 @@ export function App(): React.ReactElement {
     setIrText(JSON.stringify(activeSlide, null, 2));
     setIrError(null);
     setSelectedNodeId(null);
-  }, [activeSlide.id]);
+    if (activeSlide.kind === "bar-chart") setCsvText(SAMPLE_BAR_CSV);
+    else if (activeSlide.kind === "roadmap-waterfall") setCsvText(SAMPLE_WATERFALL_CSV);
+    else if (activeSlide.kind === "gantt") setCsvText(SAMPLE_GANTT_CSV);
+    setCsvStatus(null);
+  }, [activeSlide.id, activeSlide.kind]);
 
   const tokens = useMemo(
     () => resolveTheme(deck.theme, deck.customTokens),
@@ -107,6 +150,12 @@ export function App(): React.ReactElement {
       applyPatches(prev, [
         { op: "update-chrome", slideId: activeSlide.id, chrome: patch },
       ]),
+    );
+  }
+
+  function updateMasterField(patch: Partial<SlideMaster>): void {
+    setDeck((prev) =>
+      applyPatches(prev, [{ op: "set-master", master: patch }]),
     );
   }
 
@@ -132,6 +181,45 @@ export function App(): React.ReactElement {
     const nodeGroup = target?.closest("[data-node-id]");
     if (nodeGroup) {
       setSelectedNodeId(nodeGroup.getAttribute("data-node-id"));
+    }
+  }
+
+  function runSmartPatch(): void {
+    if (!cmdText.trim()) return;
+    try {
+      const plan = planSmartPatch(deck, activeSlide.id, cmdText);
+      const updated = applyPatches(deck, plan.ops);
+      setDeck(updated);
+      if (updated.slides.length > deck.slides.length) {
+        setActiveIdx(updated.slides.length - 1);
+      }
+      setCmdFeedback(`적용 완료: ${plan.summary}`);
+      setCmdText("");
+    } catch (err) {
+      setCmdFeedback(`오류: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+
+  function applyCsvBinding(): void {
+    try {
+      let nextSlide: SlideSpec = activeSlide;
+      if (activeSlide.kind === "bar-chart") {
+        nextSlide = { ...activeSlide, data: bindCsvToBarChart(csvText, activeSlide.data) };
+      } else if (activeSlide.kind === "roadmap-waterfall") {
+        nextSlide = { ...activeSlide, data: bindCsvToWaterfall(csvText, activeSlide.data) };
+      } else if (activeSlide.kind === "gantt") {
+        nextSlide = { ...activeSlide, data: bindCsvToGantt(csvText, activeSlide.data) };
+      } else {
+        throw new Error("CSV 바인딩은 bar-chart, roadmap-waterfall, gantt 슬라이드에서 지원됩니다.");
+      }
+      setDeck((prev) =>
+        applyPatches(prev, [
+          { op: "replace-slide", slideId: activeSlide.id, slide: nextSlide },
+        ]),
+      );
+      setCsvStatus("CSV 데이터 바인딩 적용 완료 (자동 검산 포함)");
+    } catch (err) {
+      setCsvStatus(`오류: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
 
@@ -172,11 +260,11 @@ export function App(): React.ReactElement {
     );
   }
 
-  function addSampleSlide(): void {
-    const template = JSON.parse(
-      JSON.stringify(CONSULTING_KR_SAMPLE_DECK.slides[6]),
-    ) as SlideSpec;
-    template.id = `slide-custom-${Date.now().toString(36)}`;
+  function addSlideByKind(): void {
+    const template = createTemplateSlide(
+      newSlideKind,
+      `slide-${newSlideKind}-${Date.now().toString(36)}`,
+    );
     if (template.chrome) {
       template.chrome.pageNumber = String(deck.slides.length + 1).padStart(2, "0");
     }
@@ -209,7 +297,7 @@ export function App(): React.ReactElement {
         "application/vnd.openxmlformats-officedocument.presentationml.presentation",
         "diagram-design-deck.pptx",
       );
-      setExportStatus(`PPTX 저장 완료 (${Math.round(bytes.byteLength / 1024)}KB)`);
+      setExportStatus(`PPTX 저장 완료 (${Math.round(bytes.byteLength / 1024)}KB · ${deck.slides.length}장)`);
     } catch (err) {
       setExportStatus(`PPTX 오류: ${err instanceof Error ? err.message : String(err)}`);
     }
@@ -238,12 +326,28 @@ export function App(): React.ReactElement {
         ]
       : [titleText];
 
+  const isCsvSupported =
+    activeSlide.kind === "bar-chart" ||
+    activeSlide.kind === "roadmap-waterfall" ||
+    activeSlide.kind === "gantt";
+
+  const isNudgeSupported =
+    activeSlide.kind === "architecture" || activeSlide.kind === "flowchart";
+
+  const footerRight = [
+    deck.master?.companyName ?? "",
+    deck.master?.footerRightPrefix ?? "",
+    activeSlide.chrome?.pageNumber ?? String(activeIdx + 1).padStart(2, "0"),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
     <div className="studio-shell">
       <header className="topbar">
         <div className="brand">
           <span>Diagram Design Studio</span>
-          <span className="brand-pill">3-WAY PLATFORM · IR v1.0</span>
+          <span className="brand-pill">PHASE 2 · 13 KINDS · IR v1.0</span>
         </div>
 
         <div className="toolbar">
@@ -254,9 +358,7 @@ export function App(): React.ReactElement {
             onChange={(e) => {
               const nextTheme = e.target.value as ThemeId;
               setDeck((prev) =>
-                applyPatches(prev, [
-                  { op: "set-theme", theme: nextTheme },
-                ]),
+                applyPatches(prev, [{ op: "set-theme", theme: nextTheme }]),
               );
             }}
           >
@@ -267,11 +369,7 @@ export function App(): React.ReactElement {
             ))}
           </select>
 
-          <button
-            type="button"
-            className="btn"
-            onClick={() => setFitMode((v) => !v)}
-          >
+          <button type="button" className="btn" onClick={() => setFitMode((v) => !v)}>
             {fitMode ? "화면 맞춤: ON" : "원본 1280px"}
           </button>
           <button type="button" className="btn" onClick={handleExportSvg}>
@@ -280,11 +378,7 @@ export function App(): React.ReactElement {
           <button type="button" className="btn" onClick={handleExportHtml}>
             HTML 덱
           </button>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={handleExportPptx}
-          >
+          <button type="button" className="btn btn-primary" onClick={handleExportPptx}>
             PPTX 다운로드 (편집 가능)
           </button>
         </div>
@@ -295,9 +389,35 @@ export function App(): React.ReactElement {
         <aside className="left-rail">
           <div className="rail-section">
             <div className="rail-title">
-              <span>슬라이드 스토리보드 ({deck.slides.length})</span>
-              <button type="button" className="mini-btn" onClick={addSampleSlide}>
-                + 새 슬라이드
+              <span>스토리보드 ({deck.slides.length}장)</span>
+            </div>
+            <div style={{ display: "flex", gap: "4px", marginBottom: "8px" }}>
+              <select
+                aria-label="New slide kind"
+                value={newSlideKind}
+                onChange={(e) => setNewSlideKind(e.target.value as DiagramKind)}
+                style={{
+                  flex: 1,
+                  fontSize: "11px",
+                  padding: "4px 6px",
+                  borderRadius: "4px",
+                  border: "1px solid var(--ui-border)",
+                }}
+              >
+                {DIAGRAM_KINDS.map((k) => (
+                  <option key={k.kind} value={k.kind}>
+                    {k.label}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="btn btn-light"
+                data-testid="btn-add-slide"
+                style={{ padding: "4px 8px", fontSize: "11px" }}
+                onClick={addSlideByKind}
+              >
+                + 추가
               </button>
             </div>
             <div className="slide-list">
@@ -353,9 +473,7 @@ export function App(): React.ReactElement {
                       </button>
                     </span>
                   </div>
-                  <div className="slide-item-kind">
-                    {s.chrome?.badge ?? s.id}
-                  </div>
+                  <div className="slide-item-kind">{s.chrome?.badge ?? s.id}</div>
                 </div>
               ))}
             </div>
@@ -375,7 +493,10 @@ export function App(): React.ReactElement {
               오류 {qa.errorCount} · 경고 {qa.warningCount} · 정보 {qa.infoCount}
             </div>
             {qa.findings.length === 0 ? (
-              <div className="qa-item" style={{ marginTop: "8px", borderLeftColor: "var(--ui-positive)" }}>
+              <div
+                className="qa-item"
+                style={{ marginTop: "8px", borderLeftColor: "var(--ui-positive)" }}
+              >
                 명암비(AA) · 기하학 충돌 · 4px 그리드 · 컨설팅 수치 검산 모두 통과
               </div>
             ) : (
@@ -392,11 +513,45 @@ export function App(): React.ReactElement {
 
         {/* Center 16:9 Canvas Stage */}
         <main className="stage-wrap">
+          {/* Smart Patch Quick Command Bar */}
+          <div className="nudge-bar" style={{ gap: "6px" }}>
+            <input
+              data-testid="smart-patch-input"
+              value={cmdText}
+              onChange={(e) => setCmdText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") runSmartPatch();
+              }}
+              placeholder="스마트 패치 명령어 (예: 테마를 삼성 블루로 바꾸고 대외비 설정 / 플라이휠 추가 / 제목: ...)"
+              style={{
+                flex: 1,
+                fontSize: "12px",
+                padding: "6px 10px",
+                borderRadius: "6px",
+                border: "1px solid var(--ui-border)",
+                background: "var(--ui-surface)",
+              }}
+            />
+            <button
+              type="button"
+              data-testid="btn-smart-patch"
+              className="btn btn-primary"
+              onClick={runSmartPatch}
+            >
+              스마트 패치 실행
+            </button>
+          </div>
+          {cmdFeedback && (
+            <div className="stage-bar" style={{ color: "var(--ui-accent)", fontWeight: 600 }}>
+              <span data-testid="smart-patch-feedback">{cmdFeedback}</span>
+            </div>
+          )}
+
           <div className="stage-bar">
             <span>
               {activeSlide.id} · 테마: <strong>{activeThemeLabel}</strong>
             </span>
-            <span>{exportStatus || "16:9 네이티브 도식 실시간 컴파일"}</span>
+            <span>{exportStatus || "16:9 네이티브 도식 실시간 컴파일 (13종 지원)"}</span>
           </div>
 
           <article
@@ -409,29 +564,38 @@ export function App(): React.ReactElement {
               fontFamily: tokens.fontSans,
             }}
           >
-            <header
-              className="canvas-header"
-              style={{ borderBottomColor: tokens.border }}
-            >
+            <header className="canvas-header" style={{ borderBottomColor: tokens.border }}>
               <div className="canvas-meta">
-                <span
-                  className="canvas-kicker"
-                  style={{ color: tokens.accent }}
-                >
+                <span className="canvas-kicker" style={{ color: tokens.accent }}>
                   {activeSlide.chrome?.kicker}
                 </span>
-                {activeSlide.chrome?.badge && (
-                  <span
-                    className="canvas-badge"
-                    style={{
-                      color: tokens.navy,
-                      background: tokens.surface,
-                      border: `1px solid ${tokens.border}`,
-                    }}
-                  >
-                    {activeSlide.chrome.badge}
-                  </span>
-                )}
+                <span style={{ display: "inline-flex", gap: "6px", alignItems: "center" }}>
+                  {deck.master?.confidentiality && deck.master.confidentiality !== "NONE" && (
+                    <span
+                      className="canvas-badge"
+                      data-testid="master-conf-badge"
+                      style={{
+                        color: tokens.alert,
+                        background: tokens.alertTint,
+                        border: `1px solid ${tokens.alert}`,
+                      }}
+                    >
+                      {deck.master.confidentiality}
+                    </span>
+                  )}
+                  {activeSlide.chrome?.badge && (
+                    <span
+                      className="canvas-badge"
+                      style={{
+                        color: tokens.navy,
+                        background: tokens.surface,
+                        border: `1px solid ${tokens.border}`,
+                      }}
+                    >
+                      {activeSlide.chrome.badge}
+                    </span>
+                  )}
+                </span>
               </div>
               <h1
                 className="canvas-title"
@@ -456,56 +620,47 @@ export function App(): React.ReactElement {
               dangerouslySetInnerHTML={{ __html: rendered.svg }}
             />
 
-            {activeSlide.chrome?.takeaways &&
-              activeSlide.chrome.takeaways.length > 0 && (
-                <aside
-                  className="canvas-takeaways"
+            {activeSlide.chrome?.takeaways && activeSlide.chrome.takeaways.length > 0 && (
+              <aside
+                className="canvas-takeaways"
+                style={{
+                  background: tokens.surface,
+                  border: `1px solid ${tokens.border}`,
+                  borderLeft: `4px solid ${tokens.navy}`,
+                }}
+              >
+                <div
                   style={{
-                    background: tokens.surface,
-                    border: `1px solid ${tokens.border}`,
-                    borderLeft: `4px solid ${tokens.navy}`,
+                    fontFamily: tokens.fontMono,
+                    fontSize: "10px",
+                    fontWeight: 700,
+                    color: tokens.navy,
                   }}
                 >
-                  <div
-                    style={{
-                      fontFamily: tokens.fontMono,
-                      fontSize: "10px",
-                      fontWeight: 700,
-                      color: tokens.navy,
-                    }}
-                  >
-                    KEY TAKEAWAY
-                  </div>
-                  <div
-                    className="canvas-takeaway-items"
-                    style={{
-                      gridTemplateColumns: `repeat(${activeSlide.chrome.takeaways.length}, 1fr)`,
-                    }}
-                  >
-                    {activeSlide.chrome.takeaways.map((tk, idx) => (
-                      <div key={idx}>
-                        <strong style={{ color: tokens.navy }}>{tk.lead}</strong>{" "}
-                        {tk.text}
-                      </div>
-                    ))}
-                  </div>
-                </aside>
-              )}
+                  KEY TAKEAWAY
+                </div>
+                <div
+                  className="canvas-takeaway-items"
+                  style={{
+                    gridTemplateColumns: `repeat(${activeSlide.chrome.takeaways.length}, 1fr)`,
+                  }}
+                >
+                  {activeSlide.chrome.takeaways.map((tk, idx) => (
+                    <div key={idx}>
+                      <strong style={{ color: tokens.navy }}>{tk.lead}</strong> {tk.text}
+                    </div>
+                  ))}
+                </div>
+              </aside>
+            )}
 
             <footer
               className="canvas-footer"
-              style={{
-                borderTopColor: tokens.border,
-                color: tokens.muted,
-              }}
+              style={{ borderTopColor: tokens.border, color: tokens.muted }}
             >
               <span>
-                {activeSlide.chrome?.source
-                  ? `Source: ${activeSlide.chrome.source}`
-                  : ""}
-                {activeSlide.chrome?.note
-                  ? ` · Note: ${activeSlide.chrome.note}`
-                  : ""}
+                {activeSlide.chrome?.source ? `Source: ${activeSlide.chrome.source}` : ""}
+                {activeSlide.chrome?.note ? ` · Note: ${activeSlide.chrome.note}` : ""}
               </span>
               <span
                 style={{
@@ -514,13 +669,12 @@ export function App(): React.ReactElement {
                   color: tokens.navy,
                 }}
               >
-                {activeSlide.chrome?.pageNumber ??
-                  String(activeIdx + 1).padStart(2, "0")}
+                {footerRight}
               </span>
             </footer>
           </article>
 
-          {activeSlide.kind === "architecture" && (
+          {isNudgeSupported && (
             <div className="nudge-bar">
               <span>
                 {selectedNodeId ? (
@@ -530,7 +684,7 @@ export function App(): React.ReactElement {
                     {activeSlide.layoutOverrides?.[selectedNodeId]?.dy ?? 0})
                   </>
                 ) : (
-                  "아키텍처 노드를 클릭해 4px 그리드 단위로 이동하면 직교 커넥터가 자동 재라우팅됩니다."
+                  "노드를 클릭해 4px 그리드 단위로 이동하면 직교 커넥터가 자동 재라우팅됩니다."
                 )}
               </span>
               {selectedNodeId && (
@@ -545,16 +699,24 @@ export function App(): React.ReactElement {
           )}
         </main>
 
-        {/* Right 3-Tab Inspector */}
+        {/* Right 4-Tab Inspector */}
         <aside className="right-rail">
-          <div className="tab-row">
+          <div className="tab-row" style={{ gridTemplateColumns: "repeat(4, 1fr)" }}>
             <button
               type="button"
               data-tab="props"
               className={`tab-btn ${inspectorTab === "props" ? "active" : ""}`}
               onClick={() => setInspectorTab("props")}
             >
-              속성 · 빠른 수정
+              속성
+            </button>
+            <button
+              type="button"
+              data-tab="data"
+              className={`tab-btn ${inspectorTab === "data" ? "active" : ""}`}
+              onClick={() => setInspectorTab("data")}
+            >
+              CSV·마스터
             </button>
             <button
               type="button"
@@ -562,7 +724,7 @@ export function App(): React.ReactElement {
               className={`tab-btn ${inspectorTab === "ir" ? "active" : ""}`}
               onClick={() => setInspectorTab("ir")}
             >
-              IR 스키마
+              IR JSON
             </button>
             <button
               type="button"
@@ -570,7 +732,7 @@ export function App(): React.ReactElement {
               className={`tab-btn ${inspectorTab === "brand" ? "active" : ""}`}
               onClick={() => setInspectorTab("brand")}
             >
-              Brand Kit
+              Brand
             </button>
           </div>
 
@@ -590,9 +752,7 @@ export function App(): React.ReactElement {
                   id="prop-title"
                   rows={3}
                   value={activeSlide.chrome?.actionTitle ?? ""}
-                  onChange={(e) =>
-                    updateChromeField({ actionTitle: e.target.value })
-                  }
+                  onChange={(e) => updateChromeField({ actionTitle: e.target.value })}
                 />
               </div>
               <div className="field">
@@ -600,9 +760,7 @@ export function App(): React.ReactElement {
                 <input
                   id="prop-highlight"
                   value={activeSlide.chrome?.highlightPhrase ?? ""}
-                  onChange={(e) =>
-                    updateChromeField({ highlightPhrase: e.target.value })
-                  }
+                  onChange={(e) => updateChromeField({ highlightPhrase: e.target.value })}
                 />
               </div>
               <div className="field">
@@ -659,12 +817,97 @@ export function App(): React.ReactElement {
             </div>
           )}
 
+          {inspectorTab === "data" && (
+            <div className="inspector-body">
+              <div className="field">
+                <label htmlFor="master-company">슬라이드 마스터 · 회사명</label>
+                <input
+                  id="master-company"
+                  value={deck.master?.companyName ?? ""}
+                  onChange={(e) => updateMasterField({ companyName: e.target.value })}
+                />
+              </div>
+              <div className="token-grid">
+                <div className="field">
+                  <label htmlFor="master-conf">기밀 등급</label>
+                  <select
+                    id="master-conf"
+                    value={deck.master?.confidentiality ?? "NONE"}
+                    onChange={(e) =>
+                      updateMasterField({
+                        confidentiality: e.target.value as SlideMaster["confidentiality"],
+                      })
+                    }
+                  >
+                    <option value="NONE">표시 안 함</option>
+                    <option value="대외비">대외비</option>
+                    <option value="사내한">사내한</option>
+                    <option value="CONFIDENTIAL">CONFIDENTIAL</option>
+                    <option value="INTERNAL">INTERNAL</option>
+                  </select>
+                </div>
+                <div className="field">
+                  <label htmlFor="master-font">PPTX 폰트</label>
+                  <select
+                    id="master-font"
+                    value={deck.master?.pptxFontFace ?? "Malgun Gothic"}
+                    onChange={(e) =>
+                      updateMasterField({
+                        pptxFontFace: e.target.value as SlideMaster["pptxFontFace"],
+                      })
+                    }
+                  >
+                    <option value="Malgun Gothic">맑은 고딕 (안전)</option>
+                    <option value="Pretendard">Pretendard</option>
+                    <option value="NanumGothic">나눔고딕</option>
+                    <option value="Calibri">Calibri</option>
+                  </select>
+                </div>
+              </div>
+
+              <hr style={{ border: 0, borderTop: "1px solid var(--ui-border)", margin: "4px 0" }} />
+
+              <div className="field">
+                <label htmlFor="csv-editor">
+                  실시간 CSV/TSV 데이터 바인딩 ({activeSlide.kind})
+                </label>
+                {!isCsvSupported ? (
+                  <div className="qa-item">
+                    CSV 데이터 바인딩은 <strong>bar-chart(12번)</strong>,{" "}
+                    <strong>roadmap-waterfall(3번)</strong>, <strong>gantt(10번)</strong> 슬라이드에서 활성화됩니다.
+                  </div>
+                ) : (
+                  <>
+                    <textarea
+                      id="csv-editor"
+                      className="code"
+                      style={{ minHeight: "150px" }}
+                      value={csvText}
+                      onChange={(e) => setCsvText(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      data-testid="btn-apply-csv"
+                      className="btn btn-primary"
+                      onClick={applyCsvBinding}
+                    >
+                      CSV 데이터 즉시 반영
+                    </button>
+                    {csvStatus && (
+                      <div className="qa-item" data-testid="csv-status">
+                        {csvStatus}
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+
           {inspectorTab === "ir" && (
             <div className="inspector-body">
               <div className="field">
-                <label htmlFor="ir-json-editor">
-                  활성 슬라이드 IR JSON (Zod 실시간 검증)
-                </label>
+                <label htmlFor="ir-json-editor">활성 슬라이드 IR JSON (Zod 실시간 검증)</label>
                 <textarea
                   id="ir-json-editor"
                   className="code"
@@ -673,11 +916,7 @@ export function App(): React.ReactElement {
                 />
               </div>
               {irError && <div className="error-box">{irError}</div>}
-              <button
-                type="button"
-                className="btn btn-light active"
-                onClick={applyIrJson}
-              >
+              <button type="button" className="btn btn-light active" onClick={applyIrJson}>
                 IR 패치 적용하기
               </button>
             </div>
@@ -695,7 +934,7 @@ export function App(): React.ReactElement {
                     setBrandResult(null);
                   }}
                 >
-                  CSS 변수 샘플
+                  CSS 변수
                 </button>
                 <button
                   type="button"
@@ -706,7 +945,7 @@ export function App(): React.ReactElement {
                     setBrandResult(null);
                   }}
                 >
-                  Figma JSON 샘플
+                  Figma JSON
                 </button>
               </div>
               <div className="field">
@@ -714,7 +953,7 @@ export function App(): React.ReactElement {
                 <textarea
                   id="brand-input"
                   className="code"
-                  style={{ minHeight: "170px" }}
+                  style={{ minHeight: "160px" }}
                   value={brandInput}
                   onChange={(e) => setBrandInput(e.target.value)}
                 />

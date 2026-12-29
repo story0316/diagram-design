@@ -12,6 +12,14 @@ import type {
 import { escapeXml, snap4 } from "./grid.js";
 import { wrapKoreanText } from "./metrics.js";
 import { buildArrowLabelSvg, fanAttachPoints, orthogonalPath, type Segment } from "./router.js";
+import {
+  renderBarChart,
+  renderFlowchart,
+  renderGantt,
+  renderLoop,
+  renderOrgChart,
+  renderSequence,
+} from "./renderer-svg-extra.js";
 
 export interface LayoutBox {
   id: string;
@@ -1026,5 +1034,17 @@ export function renderSlideSvg(slide: SlideSpec, tokens: BrandTokens): RenderRes
       return renderHarveyMatrix(slide.data, tokens, w, h);
     case "architecture":
       return renderArchitecture(slide.data, tokens, w, h, slide.layoutOverrides);
+    case "flowchart":
+      return renderFlowchart(slide.data, tokens, w, h, slide.layoutOverrides);
+    case "sequence":
+      return renderSequence(slide.data, tokens, w, h);
+    case "gantt":
+      return renderGantt(slide.data, tokens, w, h);
+    case "org-chart":
+      return renderOrgChart(slide.data, tokens, w, h);
+    case "bar-chart":
+      return renderBarChart(slide.data, tokens, w, h);
+    case "loop":
+      return renderLoop(slide.data, tokens, w, h);
   }
 }

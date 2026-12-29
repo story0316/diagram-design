@@ -332,6 +332,156 @@ export const ArchitectureDataSchema = z.object({
   ),
 });
 
+export const SlideMasterSchema = z.object({
+  companyName: z.string().optional(),
+  confidentiality: z
+    .enum(["NONE", "INTERNAL", "CONFIDENTIAL", "대외비", "사내한"])
+    .default("NONE"),
+  pptxFontFace: z
+    .enum(["Malgun Gothic", "Pretendard", "NanumGothic", "Calibri"])
+    .default("Malgun Gothic"),
+  footerRightPrefix: z.string().optional(),
+});
+
+export type SlideMaster = z.infer<typeof SlideMasterSchema>;
+
+export const FlowchartDataSchema = z.object({
+  nodes: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        label: z.string().min(1),
+        sublabel: z.string().optional(),
+        shape: z.enum(["start", "process", "decision", "end"]),
+        focal: z.boolean().optional(),
+        col: z.number().int().min(0).max(5),
+        row: z.number().int().min(0).max(3),
+      }),
+    )
+    .min(2)
+    .max(12),
+  edges: z.array(
+    z.object({
+      from: z.string().min(1),
+      to: z.string().min(1),
+      label: z.string().optional(),
+      style: z.enum(["default", "accent", "alert"]).optional(),
+    }),
+  ),
+});
+
+export const SequenceDataSchema = z.object({
+  actors: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        name: z.string().min(1),
+        role: z.string().optional(),
+        focal: z.boolean().optional(),
+      }),
+    )
+    .min(2)
+    .max(6),
+  messages: z
+    .array(
+      z.object({
+        from: z.string().min(1),
+        to: z.string().min(1),
+        label: z.string().min(1),
+        style: z.enum(["sync", "async", "return", "accent"]).optional(),
+      }),
+    )
+    .min(1)
+    .max(10),
+});
+
+export const GanttDataSchema = z.object({
+  periods: z.array(z.string().min(1)).min(3).max(12),
+  todayIndex: z.number().min(0).optional(),
+  tasks: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        group: z.string().min(1),
+        name: z.string().min(1),
+        start: z.number().min(0),
+        duration: z.number().positive(),
+        tone: z.enum(["navy", "accent", "positive", "muted"]).optional(),
+        milestone: z.boolean().optional(),
+      }),
+    )
+    .min(1)
+    .max(10),
+});
+
+export const OrgChartDataSchema = z.object({
+  root: z.object({
+    id: z.string().min(1),
+    title: z.string().min(1),
+    role: z.string().min(1),
+    headcount: z.string().optional(),
+    focal: z.boolean().optional(),
+  }),
+  units: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        title: z.string().min(1),
+        role: z.string().min(1),
+        headcount: z.string().optional(),
+        focal: z.boolean().optional(),
+        teams: z
+          .array(
+            z.object({
+              name: z.string().min(1),
+              desc: z.string().optional(),
+              headcount: z.string().optional(),
+            }),
+          )
+          .max(4),
+      }),
+    )
+    .min(2)
+    .max(4),
+});
+
+export const BarChartDataSchema = z.object({
+  orientation: z.enum(["horizontal", "vertical"]).default("horizontal"),
+  unit: z.string().min(1),
+  targetValue: z.number().optional(),
+  targetLabel: z.string().optional(),
+  items: z
+    .array(
+      z.object({
+        label: z.string().min(1),
+        value: z.number(),
+        sublabel: z.string().optional(),
+        focal: z.boolean().optional(),
+      }),
+    )
+    .min(2)
+    .max(10),
+});
+
+export const LoopDataSchema = z.object({
+  hub: z.object({
+    title: z.string().min(1),
+    subtitle: z.string().min(1),
+  }),
+  stations: z
+    .array(
+      z.object({
+        num: z.string().min(1),
+        title: z.string().min(1),
+        desc: z.string().min(1),
+        focal: z.boolean().optional(),
+        writebackLabel: z.string().optional(),
+      }),
+    )
+    .min(3)
+    .max(6),
+});
+
 const SlideBaseSchema = z.object({
   id: z.string().min(1),
   format: z.enum(["slide-16x9", "editorial"]).default("slide-16x9"),
@@ -368,6 +518,30 @@ export const SlideSpecSchema = z.discriminatedUnion("kind", [
     kind: z.literal("architecture"),
     data: ArchitectureDataSchema,
   }),
+  SlideBaseSchema.extend({
+    kind: z.literal("flowchart"),
+    data: FlowchartDataSchema,
+  }),
+  SlideBaseSchema.extend({
+    kind: z.literal("sequence"),
+    data: SequenceDataSchema,
+  }),
+  SlideBaseSchema.extend({
+    kind: z.literal("gantt"),
+    data: GanttDataSchema,
+  }),
+  SlideBaseSchema.extend({
+    kind: z.literal("org-chart"),
+    data: OrgChartDataSchema,
+  }),
+  SlideBaseSchema.extend({
+    kind: z.literal("bar-chart"),
+    data: BarChartDataSchema,
+  }),
+  SlideBaseSchema.extend({
+    kind: z.literal("loop"),
+    data: LoopDataSchema,
+  }),
 ]);
 
 export type SlideSpec = z.infer<typeof SlideSpecSchema>;
@@ -377,7 +551,7 @@ export const DIAGRAM_KINDS: ReadonlyArray<{
   kind: DiagramKind;
   label: string;
   description: string;
-  category: "consulting" | "architecture";
+  category: "consulting" | "architecture" | "data";
 }> = [
   { kind: "as-is-to-be", label: "As-Is → To-Be", description: "현행 병목과 목표 플랫폼 대비", category: "consulting" },
   { kind: "quadrant", label: "2×2 포트폴리오", description: "우선순위 매트릭스 및 투자 배분", category: "consulting" },
@@ -386,12 +560,19 @@ export const DIAGRAM_KINDS: ReadonlyArray<{
   { kind: "issue-tree", label: "MECE 로직트리", description: "목표 분해 및 조직별 KPI 연결", category: "consulting" },
   { kind: "harvey-matrix", label: "Harvey Ball 대안평가", description: "가중 기준별 최적 대안 비교", category: "consulting" },
   { kind: "architecture", label: "시스템 아키텍처", description: "존·노드·직교 커넥터 토폴로지", category: "architecture" },
+  { kind: "flowchart", label: "프로세스 플로우차트", description: "의사결정 분기 및 승인 흐름", category: "architecture" },
+  { kind: "sequence", label: "시퀀스 다이어그램", description: "시스템 간 시간순 메시지 흐름", category: "architecture" },
+  { kind: "gantt", label: "간트 일정표 (Gantt)", description: "워크스트림별 일정·마일스톤", category: "data" },
+  { kind: "org-chart", label: "거버넌스 조직도", description: "추진단·본부·CoE 역할 계층", category: "consulting" },
+  { kind: "bar-chart", label: "데이터 막대 차트", description: "CSV 바인딩 성과·KPI 비교", category: "data" },
+  { kind: "loop", label: "플라이휠 루프 (Loop)", description: "중앙 공유 허브 선순환 구조", category: "consulting" },
 ];
 
 export const DeckIRSchema = z.object({
   version: z.literal("1.0"),
   title: z.string().min(1),
   theme: ThemeIdSchema,
+  master: SlideMasterSchema.optional(),
   customTokens: BrandTokensSchema.partial().optional(),
   slides: z.array(SlideSpecSchema).min(1),
 });
@@ -404,3 +585,9 @@ export type ValueChainData = z.infer<typeof ValueChainDataSchema>;
 export type IssueTreeData = z.infer<typeof IssueTreeDataSchema>;
 export type HarveyMatrixData = z.infer<typeof HarveyMatrixDataSchema>;
 export type ArchitectureData = z.infer<typeof ArchitectureDataSchema>;
+export type FlowchartData = z.infer<typeof FlowchartDataSchema>;
+export type SequenceData = z.infer<typeof SequenceDataSchema>;
+export type GanttData = z.infer<typeof GanttDataSchema>;
+export type OrgChartData = z.infer<typeof OrgChartDataSchema>;
+export type BarChartData = z.infer<typeof BarChartDataSchema>;
+export type LoopData = z.infer<typeof LoopDataSchema>;

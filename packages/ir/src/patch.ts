@@ -5,6 +5,7 @@ import {
   DeckIRSchema,
   LayoutOverrideSchema,
   SlideChromeSchema,
+  SlideMasterSchema,
   SlideSpecSchema,
 } from "./schema.js";
 
@@ -16,6 +17,10 @@ export const PatchOpSchema = z.discriminatedUnion("op", [
   z.object({
     op: z.literal("set-custom-tokens"),
     tokens: BrandTokensSchema.partial(),
+  }),
+  z.object({
+    op: z.literal("set-master"),
+    master: SlideMasterSchema.partial(),
   }),
   z.object({
     op: z.literal("update-chrome"),
@@ -69,6 +74,13 @@ export function applyPatches(deck: DeckIR, ops: PatchOp[]): DeckIR {
           ...(next.customTokens ?? {}),
           ...op.tokens,
         };
+        break;
+      }
+      case "set-master": {
+        next.master = SlideMasterSchema.parse({
+          ...(next.master ?? {}),
+          ...op.master,
+        });
         break;
       }
       case "update-chrome": {

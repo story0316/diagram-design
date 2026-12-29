@@ -1,7 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { CONSULTING_KR_SAMPLE_DECK, resolveTheme } from "@diagram-design/ir";
+import {
+  CONSULTING_KR_SAMPLE_DECK,
+  EXTENDED_13_SAMPLE_DECK,
+  resolveTheme,
+} from "@diagram-design/ir";
 import {
   contrastRatio,
   extractBrandKitFromCss,
@@ -18,11 +22,29 @@ describe("@diagram-design/qa", () => {
     expect(report.score).toBeGreaterThanOrEqual(95);
   });
 
+  it("passes extended 13-slide deck with 0 errors and >= 95 score", () => {
+    const report = validateDeck(EXTENDED_13_SAMPLE_DECK);
+    expect(report.errorCount).toBe(0);
+    expect(report.score).toBeGreaterThanOrEqual(95);
+  });
+
   it("catches Waterfall sum mismatch as an error", () => {
     const slide = JSON.parse(JSON.stringify(CONSULTING_KR_SAMPLE_DECK.slides[2]));
     slide.data.bars[5].value = 1500; // intentionally broken (should be 1440)
     const report = validateSlide(slide, resolveTheme("consulting-kr"));
     expect(report.findings.some((f) => f.category === "math" && f.severity === "error")).toBe(true);
+  });
+
+  it("catches Gantt task exceeding timeline horizon as a warning", () => {
+    const gantt = JSON.parse(
+      JSON.stringify(EXTENDED_13_SAMPLE_DECK.slides.find((s) => s.kind === "gantt")),
+    );
+    gantt.data.tasks[0].start = 5;
+    gantt.data.tasks[0].duration = 4; // exceeds periods.length
+    const report = validateSlide(gantt, resolveTheme("consulting-kr"));
+    expect(report.findings.some((f) => f.category === "math" && f.severity === "warning")).toBe(
+      true,
+    );
   });
 
   it("catches overlapping architecture nodes as geometry error", () => {

@@ -88,5 +88,21 @@ export function auditSlideMath(slide: SlideSpec): QaFinding[] {
     }
   }
 
+  if (slide.kind === "gantt") {
+    const maxP = slide.data.periods.length;
+    for (const task of slide.data.tasks) {
+      if (task.start + task.duration > maxP + 0.01) {
+        findings.push({
+          id: `math-gantt-bounds-${slide.id}-${task.id}`,
+          category: "math",
+          severity: "warning",
+          slideId: slide.id,
+          elementId: task.id,
+          message: `Gantt task "${task.name}" extends past timeline end (${(task.start + task.duration).toFixed(1)} > ${maxP})`,
+        });
+      }
+    }
+  }
+
   return findings;
 }
