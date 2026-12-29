@@ -115,9 +115,27 @@ To match a specific Korean enterprise group CI, swap only `kr-navy` and `kr-acce
 
 ---
 
-## 6. Examples
+## 6. Examples (6-Slide Executive Suite)
 
 - `assets/template-consulting-kr.html` — 16:9 Korean executive slide scaffold
-- `assets/example-as-is-to-be-consulting-kr.html` — As-Is → To-Be 전사 데이터·AI 플랫폼 전환 비교 (ISP/DX 보고서)
-- `assets/example-quadrant-consulting-kr.html` — 생성형 AI 전사 도입 우선순위 2×2 포트폴리오 매트릭스 (전략 컨설팅)
-- `assets/example-roadmap-waterfall-consulting-kr.html` — 3개년 DX 추진 마스터플랜 및 영업이익 개선 효과(Waterfall) (경영기획/재무 보고서)
+- `assets/example-as-is-to-be-consulting-kr.html` — 01. As-Is → To-Be 전사 데이터·AI 플랫폼 전환 비교 (ISP/DX 보고서)
+- `assets/example-quadrant-consulting-kr.html` — 02. 생성형 AI 전사 도입 우선순위 2×2 포트폴리오 매트릭스 (전략 컨설팅)
+- `assets/example-roadmap-waterfall-consulting-kr.html` — 03. 3개년 DX 추진 마스터플랜 및 영업이익 개선 효과(Waterfall) (경영기획/재무 보고서)
+- `assets/example-value-chain-consulting-kr.html` — 04. 전사 가치사슬(Value Chain) AI 혁신 매핑 (사업 구조 진단)
+- `assets/example-issue-tree-consulting-kr.html` — 05. 수평 MECE 수익성 개선 로직트리(Issue Tree) (과제 분해 · KPI 직결)
+- `assets/example-harvey-matrix-consulting-kr.html` — 06. 플랫폼 구축 대안 가중 평가 매트릭스(Harvey Ball) (의사결정 권고안)
+
+---
+
+## 7. Batch Export to 16:9 PNG & PPT-Safe SVG
+
+Use [`scripts/export-consulting-kr.py`](../../../scripts/export-consulting-kr.py) to export any 16:9 Korean consulting slide (or all 6 flagship slides at once) into high-resolution **2× PNG (`2560×1440`)** ready for full-bleed PowerPoint insertion and standalone **PPT-safe SVG**:
+
+```bash
+# Export all 6 flagship consulting slides with default Global Consulting Navy skin
+python3 scripts/export-consulting-kr.py --all --out-dir ./exports/consulting-kr
+
+# Export with a Corporate CI preset (samsung | sk | charcoal | consulting) at 2x scale
+python3 scripts/export-consulting-kr.py --all --ci samsung --scale 2 --out-dir ./exports/samsung
+```
+
