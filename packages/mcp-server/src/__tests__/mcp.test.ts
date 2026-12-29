@@ -2,20 +2,28 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { CONSULTING_KR_SAMPLE_DECK, EXTENDED_13_SAMPLE_DECK } from "@diagram-design/ir";
+import {
+  CONSULTING_KR_SAMPLE_DECK,
+  ENTERPRISE_17_SAMPLE_DECK,
+  EXTENDED_13_SAMPLE_DECK,
+} from "@diagram-design/ir";
 import { handleToolCall, MCP_TOOL_DEFINITIONS } from "@diagram-design/mcp-server";
 
 describe("@diagram-design/mcp-server", () => {
-  it("exposes 8 tools and lists all 13 diagram kinds and 7 themes", async () => {
-    expect(MCP_TOOL_DEFINITIONS).toHaveLength(8);
+  it("exposes 11 tools and lists all 17 diagram kinds, 32 icons, and 7 themes", async () => {
+    expect(MCP_TOOL_DEFINITIONS).toHaveLength(11);
     const res = (await handleToolCall("list_diagram_types")) as {
       kinds: unknown[];
+      icons: unknown[];
       themes: unknown[];
       extendedDeck: { slideCount: number };
+      enterpriseDeck: { slideCount: number };
     };
-    expect(res.kinds).toHaveLength(13);
+    expect(res.kinds).toHaveLength(17);
+    expect(res.icons).toHaveLength(32);
     expect(res.themes).toHaveLength(7);
     expect(res.extendedDeck.slideCount).toBe(13);
+    expect(res.enterpriseDeck.slideCount).toBe(17);
   });
 
   it("renders, patches (preserving overrides), validates, and extracts brand kit", async () => {
@@ -50,7 +58,7 @@ describe("@diagram-design/mcp-server", () => {
     expect(brand.tokens.navy).toBe("#0a2540");
   });
 
-  it("handles smart_patch and bind_csv_data tools", async () => {
+  it("handles smart_patch, bind_csv_data, extract_potx_theme, export_figma_handoff, and diff_living_architecture", async () => {
     const smart = (await handleToolCall("smart_patch", {
       deck: EXTENDED_13_SAMPLE_DECK,
       activeSlideId: EXTENDED_13_SAMPLE_DECK.slides[0].id,
@@ -69,21 +77,40 @@ describe("@diagram-design/mcp-server", () => {
     const updatedBar = bound.deck.slides.find((s) => s.id === barSlide.id)!;
     expect(updatedBar.kind === "bar-chart" && updatedBar.data.items).toHaveLength(2);
     expect(bound.qa.errorCount).toBe(0);
+
+    const potx = (await handleToolCall("extract_potx_theme", {
+      themeXml: `<a:theme name="K-Corp"><a:clrScheme name="K"><a:dk2><a:srgbClr val="112233"/></a:dk2><a:accent1><a:srgbClr val="0044CC"/></a:accent1></a:clrScheme></a:theme>`,
+    })) as { tokens: { navy: string; accent: string } };
+    expect(potx.tokens.navy).toBe("#112233");
+    expect(potx.tokens.accent).toBe("#0044cc");
+
+    const figma = (await handleToolCall("export_figma_handoff", {
+      deck: ENTERPRISE_17_SAMPLE_DECK,
+    })) as { frames: unknown[] };
+    expect(figma.frames).toHaveLength(17);
+
+    const diff = (await handleToolCall("diff_living_architecture", {
+      baseDeck: EXTENDED_13_SAMPLE_DECK,
+      headDeck: ENTERPRISE_17_SAMPLE_DECK,
+    })) as { addedSlides: number; markdown: string };
+    expect(diff.addedSlides).toBe(4);
+    expect(diff.markdown).toContain("slide-17-kpi-dashboard");
   });
 
-  it("exports pptx, svg, and html to a temp directory", async () => {
+  it("exports pptx, svg, html, and figma to a temp directory", async () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "dd-mcp-test-"));
     try {
       const res = (await handleToolCall("export_deck", {
         deck: CONSULTING_KR_SAMPLE_DECK,
         outDir: tmp,
         baseName: "unit-deck",
-        formats: ["pptx", "svg", "html"],
+        formats: ["pptx", "svg", "html", "figma"],
       })) as { files: Array<{ format: string; path: string; bytes: number }> };
 
       expect(res.files.some((f) => f.format === "pptx" && fs.existsSync(f.path))).toBe(true);
       expect(res.files.filter((f) => f.format === "svg")).toHaveLength(7);
       expect(res.files.some((f) => f.format === "html" && fs.existsSync(f.path))).toBe(true);
+      expect(res.files.some((f) => f.format === "figma" && fs.existsSync(f.path))).toBe(true);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

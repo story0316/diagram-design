@@ -20,6 +20,12 @@ import {
   renderOrgChart,
   renderSequence,
 } from "./renderer-svg-extra.js";
+import {
+  renderFunnel,
+  renderKpiDashboard,
+  renderSwimlane,
+  renderTimeline,
+} from "./renderer-svg-phase3.js";
 
 export interface LayoutBox {
   id: string;
@@ -1046,5 +1052,13 @@ export function renderSlideSvg(slide: SlideSpec, tokens: BrandTokens): RenderRes
       return renderBarChart(slide.data, tokens, w, h);
     case "loop":
       return renderLoop(slide.data, tokens, w, h);
+    case "timeline":
+      return renderTimeline(slide.data, tokens, w, h);
+    case "funnel":
+      return renderFunnel(slide.data, tokens, w, h);
+    case "swimlane":
+      return renderSwimlane(slide.data, tokens, w, h, slide.layoutOverrides);
+    case "kpi-dashboard":
+      return renderKpiDashboard(slide.data, tokens, w, h);
   }
 }

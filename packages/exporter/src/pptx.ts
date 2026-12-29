@@ -23,6 +23,12 @@ import {
   renderSequencePptx,
   type PptxHelpers,
 } from "./pptx-extra.js";
+import {
+  renderFunnelPptx,
+  renderKpiDashboardPptx,
+  renderSwimlanePptx,
+  renderTimelinePptx,
+} from "./pptx-phase3.js";
 
 type PptxInstance = InstanceType<typeof PptxGenJSModule>;
 type PptxSlide = ReturnType<PptxInstance["addSlide"]>;
@@ -896,6 +902,18 @@ export function buildPptxPresentation(deck: DeckIR): PptxInstance {
         break;
       case "loop":
         renderLoopPptx(slide, spec.data, tokens, helpers);
+        break;
+      case "timeline":
+        renderTimelinePptx(slide, spec.data, tokens, helpers);
+        break;
+      case "funnel":
+        renderFunnelPptx(slide, spec.data, tokens, helpers);
+        break;
+      case "swimlane":
+        renderSwimlanePptx(slide, spec.data, tokens, helpers, spec.layoutOverrides);
+        break;
+      case "kpi-dashboard":
+        renderKpiDashboardPptx(slide, spec.data, tokens, helpers);
         break;
     }
   });

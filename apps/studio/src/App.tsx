@@ -6,7 +6,9 @@ import {
   bindCsvToWaterfall,
   createTemplateSlide,
   DIAGRAM_KINDS,
-  EXTENDED_13_SAMPLE_DECK,
+  DOMAIN_ICONS,
+  ENTERPRISE_17_SAMPLE_DECK,
+  parseOoxmlThemeXml,
   planSmartPatch,
   resolveTheme,
   SlideSpecSchema,
@@ -27,6 +29,7 @@ import {
 } from "@diagram-design/qa";
 import {
   exportDeckHtml,
+  exportDeckToFigmaHandoff,
   exportDeckToPptxBytes,
   exportSlideSvg,
 } from "@diagram-design/exporter";
@@ -41,6 +44,24 @@ const SAMPLE_CSS_BRAND = `:root {
   --color-border: #d4dce6;
   --brand-primary: #0f62fe;
 }`;
+
+const SAMPLE_POTX_XML = `<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Hyundai DX Corporate">
+  <a:themeElements>
+    <a:clrScheme name="Hyundai DX">
+      <a:dk1><a:srgbClr val="111827"/></a:dk1>
+      <a:lt1><a:srgbClr val="FFFFFF"/></a:lt1>
+      <a:dk2><a:srgbClr val="002C5F"/></a:dk2>
+      <a:lt2><a:srgbClr val="F4F6F9"/></a:lt2>
+      <a:accent1><a:srgbClr val="0057B8"/></a:accent1>
+      <a:accent2><a:srgbClr val="C8322B"/></a:accent2>
+      <a:accent3><a:srgbClr val="1E7A46"/></a:accent3>
+    </a:clrScheme>
+    <a:fontScheme name="KR Corporate">
+      <a:majorFont><a:latin typeface="Calibri"/><a:ea typeface="Malgun Gothic"/></a:majorFont>
+      <a:minorFont><a:latin typeface="Calibri"/><a:ea typeface="Malgun Gothic"/></a:minorFont>
+    </a:fontScheme>
+  </a:themeElements>
+</a:theme>`;
 
 const SAMPLE_FIGMA_JSON = JSON.stringify(
   {
@@ -94,14 +115,14 @@ function downloadBlob(data: BlobPart, mime: string, filename: string): void {
 
 export function App(): React.ReactElement {
   const [deck, setDeck] = useState<DeckIR>(() =>
-    JSON.parse(JSON.stringify(EXTENDED_13_SAMPLE_DECK)) as DeckIR,
+    JSON.parse(JSON.stringify(ENTERPRISE_17_SAMPLE_DECK)) as DeckIR,
   );
   const [activeIdx, setActiveIdx] = useState(0);
   const [inspectorTab, setInspectorTab] = useState<"props" | "ir" | "data" | "brand">("props");
   const [fitMode, setFitMode] = useState(true);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [exportStatus, setExportStatus] = useState<string>("");
-  const [newSlideKind, setNewSlideKind] = useState<DiagramKind>("bar-chart");
+  const [newSlideKind, setNewSlideKind] = useState<DiagramKind>("kpi-dashboard");
 
   // Smart Patch command bar
   const [cmdText, setCmdText] = useState("");
@@ -116,8 +137,8 @@ export function App(): React.ReactElement {
   const [csvText, setCsvText] = useState(SAMPLE_BAR_CSV);
   const [csvStatus, setCsvStatus] = useState<string | null>(null);
 
-  // Brand Kit extractor
-  const [brandFormat, setBrandFormat] = useState<"css" | "json">("css");
+  // Brand Kit / POTX extractor
+  const [brandFormat, setBrandFormat] = useState<"css" | "json" | "potx">("css");
   const [brandInput, setBrandInput] = useState(SAMPLE_CSS_BRAND);
   const [brandResult, setBrandResult] = useState<BrandExtractResult | null>(null);
   const [brandError, setBrandError] = useState<string | null>(null);
@@ -239,6 +260,24 @@ export function App(): React.ReactElement {
 
   function runBrandExtract(): void {
     try {
+      if (brandFormat === "potx") {
+        const potx = parseOoxmlThemeXml(brandInput);
+        setBrandResult({
+          tokens: potx.tokens,
+          mappings: Object.entries(potx.tokens)
+            .filter(([, v]) => typeof v === "string")
+            .map(([role, val]) => ({
+              sourceKey: `potx:${potx.themeName}.${role}`,
+              role: role as BrandExtractResult["mappings"][number]["role"],
+              rawValue: String(val),
+              finalValue: String(val),
+              adjusted: false,
+            })),
+          findings: [],
+        });
+        setBrandError(null);
+        return;
+      }
       const res =
         brandFormat === "css"
           ? extractBrandKitFromCss(brandInput)
@@ -256,6 +295,22 @@ export function App(): React.ReactElement {
     setDeck((prev) =>
       applyPatches(prev, [
         { op: "set-custom-tokens", tokens: brandResult.tokens },
+      ]),
+    );
+  }
+
+  function toggleBrandLock(): void {
+    const nextEnabled = !deck.brandLock?.enabled;
+    setDeck((prev) =>
+      applyPatches(prev, [
+        {
+          op: "set-brand-lock",
+          brandLock: {
+            enabled: nextEnabled,
+            lockTheme: prev.theme,
+            orgName: prev.master?.companyName ?? "ACME KOREA DX",
+          },
+        },
       ]),
     );
   }
@@ -315,6 +370,12 @@ export function App(): React.ReactElement {
     setExportStatus("HTML 덱 저장 완료");
   }
 
+  function handleExportFigma(): void {
+    const payload = JSON.stringify(exportDeckToFigmaHandoff(deck), null, 2);
+    downloadBlob(payload, "application/json;charset=utf-8", "diagram-design-deck.figma.json");
+    setExportStatus(`Figma Handoff JSON 저장 완료 (${deck.slides.length}프레임)`);
+  }
+
   const titleText = activeSlide.chrome?.actionTitle ?? activeSlide.id;
   const hl = activeSlide.chrome?.highlightPhrase;
   const titleParts =
@@ -332,7 +393,9 @@ export function App(): React.ReactElement {
     activeSlide.kind === "gantt";
 
   const isNudgeSupported =
-    activeSlide.kind === "architecture" || activeSlide.kind === "flowchart";
+    activeSlide.kind === "architecture" ||
+    activeSlide.kind === "flowchart" ||
+    activeSlide.kind === "swimlane";
 
   const footerRight = [
     deck.master?.companyName ?? "",
@@ -347,7 +410,16 @@ export function App(): React.ReactElement {
       <header className="topbar">
         <div className="brand">
           <span>Diagram Design Studio</span>
-          <span className="brand-pill">PHASE 2 · 13 KINDS · IR v1.0</span>
+          <span className="brand-pill">PHASE 3 · 17 KINDS · ENTERPRISE</span>
+          {deck.brandLock?.enabled && (
+            <span
+              className="brand-pill"
+              data-testid="brand-lock-badge"
+              style={{ background: "rgba(46,125,50,0.35)", borderColor: "#4ade80" }}
+            >
+              BRAND LOCK ON
+            </span>
+          )}
         </div>
 
         <div className="toolbar">
@@ -369,14 +441,30 @@ export function App(): React.ReactElement {
             ))}
           </select>
 
+          <button
+            type="button"
+            className="btn"
+            data-testid="btn-toggle-brand-lock"
+            onClick={toggleBrandLock}
+          >
+            {deck.brandLock?.enabled ? "Brand Lock: ON" : "Brand Lock: OFF"}
+          </button>
           <button type="button" className="btn" onClick={() => setFitMode((v) => !v)}>
             {fitMode ? "화면 맞춤: ON" : "원본 1280px"}
           </button>
           <button type="button" className="btn" onClick={handleExportSvg}>
-            SVG 저장
+            SVG
           </button>
           <button type="button" className="btn" onClick={handleExportHtml}>
-            HTML 덱
+            HTML
+          </button>
+          <button
+            type="button"
+            className="btn"
+            data-testid="btn-export-figma"
+            onClick={handleExportFigma}
+          >
+            Figma JSON
           </button>
           <button type="button" className="btn btn-primary" onClick={handleExportPptx}>
             PPTX 다운로드 (편집 가능)
@@ -551,7 +639,7 @@ export function App(): React.ReactElement {
             <span>
               {activeSlide.id} · 테마: <strong>{activeThemeLabel}</strong>
             </span>
-            <span>{exportStatus || "16:9 네이티브 도식 실시간 컴파일 (13종 지원)"}</span>
+            <span>{exportStatus || "16:9 네이티브 도식 실시간 컴파일 (17종 · Brand Lock · Figma)"}</span>
           </div>
 
           <article
@@ -924,7 +1012,7 @@ export function App(): React.ReactElement {
 
           {inspectorTab === "brand" && (
             <div className="inspector-body">
-              <div style={{ display: "flex", gap: "6px" }}>
+              <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
                 <button
                   type="button"
                   className={`btn btn-light ${brandFormat === "css" ? "active" : ""}`}
@@ -947,13 +1035,25 @@ export function App(): React.ReactElement {
                 >
                   Figma JSON
                 </button>
+                <button
+                  type="button"
+                  data-testid="btn-format-potx"
+                  className={`btn btn-light ${brandFormat === "potx" ? "active" : ""}`}
+                  onClick={() => {
+                    setBrandFormat("potx");
+                    setBrandInput(SAMPLE_POTX_XML);
+                    setBrandResult(null);
+                  }}
+                >
+                  POTX XML
+                </button>
               </div>
               <div className="field">
-                <label htmlFor="brand-input">브랜드 토큰 붙여넣기 ({brandFormat.toUpperCase()})</label>
+                <label htmlFor="brand-input">브랜드 / .potx 테마 붙여넣기 ({brandFormat.toUpperCase()})</label>
                 <textarea
                   id="brand-input"
                   className="code"
-                  style={{ minHeight: "160px" }}
+                  style={{ minHeight: "140px" }}
                   value={brandInput}
                   onChange={(e) => setBrandInput(e.target.value)}
                 />
@@ -989,6 +1089,52 @@ export function App(): React.ReactElement {
                   </button>
                 </>
               )}
+
+              <hr style={{ border: 0, borderTop: "1px solid var(--ui-border)", margin: "6px 0" }} />
+              <div className="field">
+                <label>엔터프라이즈 도메인 아이콘 팩 ({DOMAIN_ICONS.length}종 · PPT-Safe)</label>
+                <div
+                  data-testid="icon-pack-grid"
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+                    gap: "6px",
+                    maxHeight: "180px",
+                    overflowY: "auto",
+                  }}
+                >
+                  {DOMAIN_ICONS.map((ic) => (
+                    <div
+                      key={ic.id}
+                      title={`${ic.id} (${ic.label})`}
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "center",
+                        gap: "2px",
+                        padding: "6px 4px",
+                        borderRadius: "6px",
+                        border: "1px solid var(--ui-border)",
+                        background: "var(--ui-surface)",
+                        fontSize: "9px",
+                        color: "var(--ui-navy)",
+                        textAlign: "center",
+                      }}
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        width="18"
+                        height="18"
+                        style={{ color: tokens.navy }}
+                        dangerouslySetInnerHTML={{ __html: ic.paths }}
+                      />
+                      <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "100%" }}>
+                        {ic.id}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           )}
         </aside>

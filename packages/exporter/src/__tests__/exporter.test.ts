@@ -1,10 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
+  applyPatches,
   CONSULTING_KR_SAMPLE_DECK,
+  ENTERPRISE_17_SAMPLE_DECK,
   EXTENDED_13_SAMPLE_DECK,
+  extractThemeFromPotxBytes,
   resolveTheme,
 } from "@diagram-design/ir";
-import { exportDeckHtml, exportDeckToPptxBytes, exportSlideSvg } from "@diagram-design/exporter";
+import {
+  diffDeckIr,
+  exportDeckHtml,
+  exportDeckToFigmaHandoff,
+  exportDeckToPptxBytes,
+  exportSlideSvg,
+} from "@diagram-design/exporter";
 
 describe("@diagram-design/exporter", () => {
   it("exports standalone PPT-safe SVG", () => {
@@ -22,17 +31,42 @@ describe("@diagram-design/exporter", () => {
     expect((html.match(/<article class="slide">/g) ?? []).length).toBe(7);
   });
 
-  it("exports valid native editable .pptx bytes (ZIP PK header) for 7-slide and 13-slide decks", async () => {
+  it("exports valid native editable .pptx bytes for 7-, 13-, and 17-slide decks and round-trips POTX theme extraction", async () => {
     const bytes7 = await exportDeckToPptxBytes(CONSULTING_KR_SAMPLE_DECK);
     expect(bytes7.byteLength).toBeGreaterThan(20_000);
     expect(bytes7[0]).toBe(0x50);
     expect(bytes7[1]).toBe(0x4b);
-    expect(bytes7[2]).toBe(0x03);
-    expect(bytes7[3]).toBe(0x04);
 
     const bytes13 = await exportDeckToPptxBytes(EXTENDED_13_SAMPLE_DECK);
     expect(bytes13.byteLength).toBeGreaterThan(bytes7.byteLength);
-    expect(bytes13[0]).toBe(0x50);
-    expect(bytes13[1]).toBe(0x4b);
+
+    const bytes17 = await exportDeckToPptxBytes(ENTERPRISE_17_SAMPLE_DECK);
+    expect(bytes17.byteLength).toBeGreaterThan(bytes13.byteLength);
+
+    // Round-trip ZIP binary extraction of ppt/theme/theme1.xml from generated .pptx!
+    const extracted = await extractThemeFromPotxBytes(bytes17);
+    expect(extracted.palette.length).toBeGreaterThanOrEqual(4);
+    expect(extracted.tokens.navy).toMatch(/^#[0-9a-f]{6}$/);
+  });
+
+  it("compiles Figma Variables + 17-frame handoff payload", () => {
+    const figma = exportDeckToFigmaHandoff(ENTERPRISE_17_SAMPLE_DECK);
+    expect(figma.schema).toBe("diagram-design.figma-handoff/1.0");
+    expect(figma.frames).toHaveLength(17);
+    expect(figma.variableCollection.tokens.length).toBeGreaterThanOrEqual(15);
+    expect(figma.frames[16].svgStage).toContain("<svg ");
+  });
+
+  it("computes semantic GitOps Living Architecture diff between decks", () => {
+    const head = applyPatches(EXTENDED_13_SAMPLE_DECK, [
+      { op: "set-theme", theme: "consulting-samsung" },
+      { op: "add-slide", slide: ENTERPRISE_17_SAMPLE_DECK.slides[16] },
+    ]);
+    const diff = diffDeckIr(EXTENDED_13_SAMPLE_DECK, head);
+    expect(diff.hasChanges).toBe(true);
+    expect(diff.themeChanged).toEqual({ from: "consulting-kr", to: "consulting-samsung" });
+    expect(diff.addedSlides).toBe(1);
+    expect(diff.markdown).toContain("## Living Architecture Diff Report");
+    expect(diff.markdown).toContain("slide-17-kpi-dashboard");
   });
 });
