@@ -194,6 +194,7 @@ Universal building blocks. Type-specialized primitives (lifeline, activation bar
 - Hand-drawn variant → [primitive-sketchy.md](references/primitive-sketchy.md)
 - Icon set (laptop, server, DB, K8s, Docker, AWS, …) → [primitive-icons.md](references/primitive-icons.md). Browse the gallery at [`assets/icons.html`](../assets/icons.html).
 - Terminal / CLI-window variant → [primitive-terminal.md](references/primitive-terminal.md)
+- Korean enterprise & consulting 16:9 slide variant → [primitive-consulting-kr.md](references/primitive-consulting-kr.md)
 
 ### Background
 
@@ -460,6 +461,8 @@ Every diagram ships in three variants (see `assets/`):
 **Sketchy variant** (optional, applied to any of the above) — see [primitive-sketchy.md](references/primitive-sketchy.md). SVG turbulence filter wobbles strokes for a hand-drawn feel. Good for essays, not for technical docs.
 
 **Terminal variant** (optional, replaces any of the above) — see [primitive-terminal.md](references/primitive-terminal.md). `template-terminal.html`, `example-<type>-terminal.html`. Charcoal-black CLI-window chrome, monospace type, one red-orange accent. Good for dev-tool / CLI-product posts and technical social cards; not brand-tokenized, so skip it for onboarded/brand-matched output.
+
+**Korean consulting variant** (optional, 16:9 executive deck skin) — see [primitive-consulting-kr.md](references/primitive-consulting-kr.md). `template-consulting-kr.html`, `example-*-consulting-kr.html`. Clean white 16:9 sheet (`1280×720`), corporate navy hierarchy, Governing Message (결론형 액션 타이틀), Korean gothic typography (`Noto Sans KR` / `Pretendard`), Key Takeaway strip, Source/Note footer, and PPT-safe solid fills. Ideal for Korean major enterprise executive reports, ISP/DX proposals, and strategy consulting decks.
 
 ### To create a new diagram
 
