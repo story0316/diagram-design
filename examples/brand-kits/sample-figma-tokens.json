@@ -1,0 +1,24 @@
+{
+  "colors": {
+    "background": {
+      "canvas": { "value": "#f4f6f9", "type": "color" },
+      "paper": { "value": "#ffffff", "type": "color" },
+      "surface": { "value": "#f8fafc", "type": "color" }
+    },
+    "text": {
+      "primary": { "value": "#1b2430", "type": "color" },
+      "muted": { "value": "#596579", "type": "color" }
+    },
+    "brand": {
+      "navy": { "value": "#14213d", "type": "color" },
+      "accent": { "value": "#b45309", "type": "color" },
+      "border": { "value": "#d8dee8", "type": "color" }
+    }
+  },
+  "typography": {
+    "fontFamily": {
+      "sans": { "value": "'Pretendard', 'Noto Sans KR', sans-serif", "type": "fontFamily" },
+      "mono": { "value": "'Geist Mono', monospace", "type": "fontFamily" }
+    }
+  }
+}

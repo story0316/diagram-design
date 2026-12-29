@@ -1,0 +1,22 @@
+{
+  "name": "diagram-design-platform",
+  "private": true,
+  "type": "module",
+  "version": "3.0.0-alpha.1",
+  "description": "Design-System-First, Deterministic Visual Platform monorepo built on diagram-design",
+  "scripts": {
+    "build": "pnpm -r --sort build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "vitest run",
+    "studio": "pnpm --filter @diagram-design/studio dev",
+    "api": "pnpm --filter @diagram-design/api start",
+    "mcp": "pnpm --filter @diagram-design/mcp-server start",
+    "lint:skin": "python3 scripts/lint-skin.py --all --baseline"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^3.0.0"
+  }
+}
