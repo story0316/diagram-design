@@ -2,7 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  applyPatches,
   CONSULTING_KR_SAMPLE_DECK,
+  ENTERPRISE_17_SAMPLE_DECK,
   EXTENDED_13_SAMPLE_DECK,
   resolveTheme,
 } from "@diagram-design/ir";
@@ -22,34 +24,57 @@ describe("@diagram-design/qa", () => {
     expect(report.score).toBeGreaterThanOrEqual(95);
   });
 
-  it("passes extended 13-slide deck with 0 errors and >= 95 score", () => {
-    const report = validateDeck(EXTENDED_13_SAMPLE_DECK);
-    expect(report.errorCount).toBe(0);
-    expect(report.score).toBeGreaterThanOrEqual(95);
+  it("passes 13-slide extended and 17-slide enterprise decks with 0 errors and 100 score", () => {
+    const r13 = validateDeck(EXTENDED_13_SAMPLE_DECK);
+    expect(r13.errorCount).toBe(0);
+    expect(r13.score).toBe(100);
+
+    const r17 = validateDeck(ENTERPRISE_17_SAMPLE_DECK);
+    expect(r17.errorCount).toBe(0);
+    expect(r17.score).toBe(100);
+  });
+
+  it("enforces Brand Lock governance against theme drift and unauthorized colors", () => {
+    const locked = applyPatches(ENTERPRISE_17_SAMPLE_DECK, [
+      {
+        op: "set-brand-lock",
+        brandLock: { enabled: true, lockTheme: "consulting-kr", orgName: "ACME CI" },
+      },
+      { op: "set-theme", theme: "consulting-sk" },
+      { op: "set-custom-tokens", tokens: { accent: "#ff00aa" } },
+    ]);
+    const report = validateDeck(locked);
+    expect(report.findings.some((f) => f.id === "brand-lock-theme-drift" && f.severity === "error")).toBe(true);
+    expect(report.findings.some((f) => f.id === "brand-lock-color-accent" && f.severity === "error")).toBe(true);
   });
 
   it("catches Waterfall sum mismatch as an error", () => {
     const slide = JSON.parse(JSON.stringify(CONSULTING_KR_SAMPLE_DECK.slides[2]));
-    slide.data.bars[5].value = 1500; // intentionally broken (should be 1440)
+    slide.data.bars[5].value = 1500;
     const report = validateSlide(slide, resolveTheme("consulting-kr"));
     expect(report.findings.some((f) => f.category === "math" && f.severity === "error")).toBe(true);
   });
 
-  it("catches Gantt task exceeding timeline horizon as a warning", () => {
+  it("catches Gantt out-of-bounds and Funnel non-monotonic stage warnings", () => {
     const gantt = JSON.parse(
       JSON.stringify(EXTENDED_13_SAMPLE_DECK.slides.find((s) => s.kind === "gantt")),
     );
     gantt.data.tasks[0].start = 5;
-    gantt.data.tasks[0].duration = 4; // exceeds periods.length
-    const report = validateSlide(gantt, resolveTheme("consulting-kr"));
-    expect(report.findings.some((f) => f.category === "math" && f.severity === "warning")).toBe(
-      true,
+    gantt.data.tasks[0].duration = 4;
+    const gReport = validateSlide(gantt, resolveTheme("consulting-kr"));
+    expect(gReport.findings.some((f) => f.category === "math" && f.severity === "warning")).toBe(true);
+
+    const funnel = JSON.parse(
+      JSON.stringify(ENTERPRISE_17_SAMPLE_DECK.slides.find((s) => s.kind === "funnel")),
     );
+    funnel.data.stages[2].value = 9999; // larger than previous stage
+    const fReport = validateSlide(funnel, resolveTheme("consulting-kr"));
+    expect(fReport.findings.some((f) => f.id.includes("funnel-monotonic"))).toBe(true);
   });
 
   it("catches overlapping architecture nodes as geometry error", () => {
     const arch = JSON.parse(JSON.stringify(CONSULTING_KR_SAMPLE_DECK.slides[6]));
-    arch.layoutOverrides = { erp: { dx: 0, dy: 148 } }; // push ERP onto MES
+    arch.layoutOverrides = { erp: { dx: 0, dy: 148 } };
     const report = validateSlide(arch, resolveTheme("consulting-kr"));
     expect(report.findings.some((f) => f.id.includes("overlap"))).toBe(true);
   });

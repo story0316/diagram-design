@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { BrandTokensSchema, ThemeIdSchema } from "./themes.js";
 import {
+  BrandLockSchema,
   DeckIR,
   DeckIRSchema,
   LayoutOverrideSchema,
@@ -21,6 +22,10 @@ export const PatchOpSchema = z.discriminatedUnion("op", [
   z.object({
     op: z.literal("set-master"),
     master: SlideMasterSchema.partial(),
+  }),
+  z.object({
+    op: z.literal("set-brand-lock"),
+    brandLock: BrandLockSchema.partial(),
   }),
   z.object({
     op: z.literal("update-chrome"),
@@ -80,6 +85,13 @@ export function applyPatches(deck: DeckIR, ops: PatchOp[]): DeckIR {
         next.master = SlideMasterSchema.parse({
           ...(next.master ?? {}),
           ...op.master,
+        });
+        break;
+      }
+      case "set-brand-lock": {
+        next.brandLock = BrandLockSchema.parse({
+          ...(next.brandLock ?? {}),
+          ...op.brandLock,
         });
         break;
       }

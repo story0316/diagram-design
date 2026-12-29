@@ -482,6 +482,111 @@ export const LoopDataSchema = z.object({
     .max(6),
 });
 
+export const BrandLockSchema = z.object({
+  enabled: z.boolean().default(false),
+  orgName: z.string().optional(),
+  lockTheme: ThemeIdSchema.optional(),
+  allowedColors: z.array(z.string().regex(/^#[0-9a-fA-F]{6}$/)).optional(),
+});
+
+export type BrandLock = z.infer<typeof BrandLockSchema>;
+
+export const TimelineDataSchema = z.object({
+  phases: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        period: z.string().min(1),
+        title: z.string().min(1),
+        milestone: z.string().min(1),
+        kpi: z.string().optional(),
+        icon: z.string().optional(),
+        focal: z.boolean().optional(),
+        items: z.array(z.string().min(1)).min(1).max(4),
+      }),
+    )
+    .min(3)
+    .max(5),
+});
+
+export const FunnelDataSchema = z.object({
+  unit: z.string().min(1),
+  stages: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        label: z.string().min(1),
+        value: z.number().positive(),
+        sublabel: z.string().optional(),
+        conversionNote: z.string().optional(),
+        focal: z.boolean().optional(),
+      }),
+    )
+    .min(3)
+    .max(6),
+});
+
+export const SwimlaneDataSchema = z.object({
+  lanes: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        name: z.string().min(1),
+        role: z.string().optional(),
+        focal: z.boolean().optional(),
+      }),
+    )
+    .min(2)
+    .max(4),
+  steps: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        laneId: z.string().min(1),
+        col: z.number().int().min(0).max(4),
+        title: z.string().min(1),
+        sublabel: z.string().optional(),
+        icon: z.string().optional(),
+        focal: z.boolean().optional(),
+      }),
+    )
+    .min(2)
+    .max(12),
+  handoffs: z.array(
+    z.object({
+      from: z.string().min(1),
+      to: z.string().min(1),
+      label: z.string().optional(),
+      style: z.enum(["default", "accent"]).optional(),
+    }),
+  ),
+});
+
+export const KpiDashboardDataSchema = z.object({
+  periodLabel: z.string().min(1),
+  kpis: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        label: z.string().min(1),
+        value: z.string().min(1),
+        unit: z.string().optional(),
+        delta: z.string().min(1),
+        status: z.enum(["positive", "warn", "alert", "neutral"]).default("positive"),
+        progress: z.number().min(0).max(100),
+        target: z.string().optional(),
+        icon: z.string().optional(),
+        focal: z.boolean().optional(),
+      }),
+    )
+    .min(3)
+    .max(6),
+  summaryBanner: z.object({
+    title: z.string().min(1),
+    desc: z.string().min(1),
+  }),
+});
+
 const SlideBaseSchema = z.object({
   id: z.string().min(1),
   format: z.enum(["slide-16x9", "editorial"]).default("slide-16x9"),
@@ -542,6 +647,22 @@ export const SlideSpecSchema = z.discriminatedUnion("kind", [
     kind: z.literal("loop"),
     data: LoopDataSchema,
   }),
+  SlideBaseSchema.extend({
+    kind: z.literal("timeline"),
+    data: TimelineDataSchema,
+  }),
+  SlideBaseSchema.extend({
+    kind: z.literal("funnel"),
+    data: FunnelDataSchema,
+  }),
+  SlideBaseSchema.extend({
+    kind: z.literal("swimlane"),
+    data: SwimlaneDataSchema,
+  }),
+  SlideBaseSchema.extend({
+    kind: z.literal("kpi-dashboard"),
+    data: KpiDashboardDataSchema,
+  }),
 ]);
 
 export type SlideSpec = z.infer<typeof SlideSpecSchema>;
@@ -566,6 +687,10 @@ export const DIAGRAM_KINDS: ReadonlyArray<{
   { kind: "org-chart", label: "거버넌스 조직도", description: "추진단·본부·CoE 역할 계층", category: "consulting" },
   { kind: "bar-chart", label: "데이터 막대 차트", description: "CSV 바인딩 성과·KPI 비교", category: "data" },
   { kind: "loop", label: "플라이휠 루프 (Loop)", description: "중앙 공유 허브 선순환 구조", category: "consulting" },
+  { kind: "timeline", label: "마일스톤 타임라인", description: "단계별 핵심 관문과 KPI 로드맵", category: "consulting" },
+  { kind: "funnel", label: "전환 퍼널 (Funnel)", description: "단계별 전환율·이탈 병목 분석", category: "data" },
+  { kind: "swimlane", label: "부서 간 스윔레인", description: "조직 레인별 역할·핸드오프 프로세스", category: "architecture" },
+  { kind: "kpi-dashboard", label: "경영진 KPI 스코어카드", description: "핵심 지표 타일·목표 달성률 대시보드", category: "data" },
 ];
 
 export const DeckIRSchema = z.object({
@@ -573,6 +698,7 @@ export const DeckIRSchema = z.object({
   title: z.string().min(1),
   theme: ThemeIdSchema,
   master: SlideMasterSchema.optional(),
+  brandLock: BrandLockSchema.optional(),
   customTokens: BrandTokensSchema.partial().optional(),
   slides: z.array(SlideSpecSchema).min(1),
 });
@@ -591,3 +717,7 @@ export type GanttData = z.infer<typeof GanttDataSchema>;
 export type OrgChartData = z.infer<typeof OrgChartDataSchema>;
 export type BarChartData = z.infer<typeof BarChartDataSchema>;
 export type LoopData = z.infer<typeof LoopDataSchema>;
+export type TimelineData = z.infer<typeof TimelineDataSchema>;
+export type FunnelData = z.infer<typeof FunnelDataSchema>;
+export type SwimlaneData = z.infer<typeof SwimlaneDataSchema>;
+export type KpiDashboardData = z.infer<typeof KpiDashboardDataSchema>;

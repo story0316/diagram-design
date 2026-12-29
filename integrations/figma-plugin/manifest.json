@@ -1,0 +1,11 @@
+{
+  "name": "Diagram Design · IR to Figma Handoff",
+  "id": "diagram-design-handoff-bridge",
+  "api": "1.0.0",
+  "main": "code.js",
+  "editorType": ["figma", "figjam"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": ["none"]
+  }
+}

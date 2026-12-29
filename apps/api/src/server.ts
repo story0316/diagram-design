@@ -6,7 +6,12 @@ import {
   bindCsvToWaterfall,
   CONSULTING_KR_SAMPLE_DECK,
   DeckIRSchema,
+  decodeBase64ToBytes,
+  DOMAIN_ICONS,
+  ENTERPRISE_17_SAMPLE_DECK,
   EXTENDED_13_SAMPLE_DECK,
+  extractThemeFromPotxBytes,
+  parseOoxmlThemeXml,
   PatchOpSchema,
   planSmartPatch,
   resolveTheme,
@@ -18,7 +23,12 @@ import {
   extractBrandKitFromTokensJson,
   validateDeck,
 } from "@diagram-design/qa";
-import { exportDeckHtml, exportDeckToPptxBytes } from "@diagram-design/exporter";
+import {
+  diffDeckIr,
+  exportDeckHtml,
+  exportDeckToFigmaHandoff,
+  exportDeckToPptxBytes,
+} from "@diagram-design/exporter";
 import { z } from "zod";
 
 function setCors(res: ServerResponse): void {
@@ -57,12 +67,17 @@ export function createApiServer(): http.Server {
 
     try {
       if (method === "GET" && url.pathname === "/api/health") {
-        sendJson(res, 200, { ok: true, service: "diagram-design-api", version: "3.0.0-alpha.2" });
+        sendJson(res, 200, { ok: true, service: "diagram-design-api", version: "3.0.0-alpha.3" });
         return;
       }
 
       if (method === "GET" && url.pathname === "/api/themes") {
         sendJson(res, 200, { themes: THEME_LIST });
+        return;
+      }
+
+      if (method === "GET" && url.pathname === "/api/icons") {
+        sendJson(res, 200, { count: DOMAIN_ICONS.length, icons: DOMAIN_ICONS });
         return;
       }
 
@@ -73,6 +88,11 @@ export function createApiServer(): http.Server {
 
       if (method === "GET" && url.pathname === "/api/sample-deck-13") {
         sendJson(res, 200, EXTENDED_13_SAMPLE_DECK);
+        return;
+      }
+
+      if (method === "GET" && url.pathname === "/api/sample-deck-17") {
+        sendJson(res, 200, ENTERPRISE_17_SAMPLE_DECK);
         return;
       }
 
@@ -160,6 +180,41 @@ export function createApiServer(): http.Server {
             ? extractBrandKitFromCss(body.content)
             : extractBrandKitFromTokensJson(body.content);
         sendJson(res, 200, result);
+        return;
+      }
+
+      if (method === "POST" && url.pathname === "/api/theme/potx") {
+        const body = (await readJsonBody(req)) as {
+          themeXml?: string;
+          potxBase64?: string;
+        };
+        if (body.themeXml) {
+          sendJson(res, 200, parseOoxmlThemeXml(body.themeXml));
+          return;
+        }
+        if (body.potxBase64) {
+          const extracted = await extractThemeFromPotxBytes(decodeBase64ToBytes(body.potxBase64));
+          sendJson(res, 200, extracted);
+          return;
+        }
+        throw new Error("Either 'themeXml' or 'potxBase64' must be provided");
+      }
+
+      if (method === "POST" && url.pathname === "/api/export/figma") {
+        const body = await readJsonBody(req);
+        const deck = DeckIRSchema.parse(body);
+        sendJson(res, 200, exportDeckToFigmaHandoff(deck));
+        return;
+      }
+
+      if (method === "POST" && url.pathname === "/api/gitops/diff") {
+        const body = (await readJsonBody(req)) as {
+          baseDeck: unknown;
+          headDeck: unknown;
+        };
+        const baseDeck = DeckIRSchema.parse(body.baseDeck);
+        const headDeck = DeckIRSchema.parse(body.headDeck);
+        sendJson(res, 200, diffDeckIr(baseDeck, headDeck));
         return;
       }
 

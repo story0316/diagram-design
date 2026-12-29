@@ -21,6 +21,10 @@ const KIND_KEYWORDS: Array<{ kind: DiagramKind; keywords: string[]; label: strin
   { kind: "roadmap-waterfall", keywords: ["워터폴", "로드맵", "브리지", "waterfall"], label: "로드맵 & Waterfall" },
   { kind: "as-is-to-be", keywords: ["as-is", "to-be", "현황 대비"], label: "As-Is → To-Be" },
   { kind: "architecture", keywords: ["아키텍처", "architecture", "토폴로지"], label: "시스템 아키텍처" },
+  { kind: "timeline", keywords: ["타임라인", "timeline", "마일스톤"], label: "마일스톤 타임라인" },
+  { kind: "funnel", keywords: ["퍼널", "funnel", "전환율"], label: "전환 퍼널" },
+  { kind: "swimlane", keywords: ["스윔레인", "swimlane", "협업 프로세스"], label: "부서 간 스윔레인" },
+  { kind: "kpi-dashboard", keywords: ["kpi", "스코어카드", "대시보드", "dashboard"], label: "경영진 KPI 스코어카드" },
 ];
 
 /**
@@ -58,7 +62,7 @@ export function planSmartPatch(
     actions.push("테마를 '글로벌 컨설팅(네이비)'로 전환");
   }
 
-  // 2. Confidentiality / Master settings
+  // 2. Confidentiality / Master / Brand Lock settings
   if (raw.includes("대외비")) {
     ops.push({ op: "set-master", master: { confidentiality: "대외비" } });
     actions.push("마스터 기밀등급을 '대외비'로 설정");
@@ -68,6 +72,21 @@ export function planSmartPatch(
   } else if (raw.includes("사내한")) {
     ops.push({ op: "set-master", master: { confidentiality: "사내한" } });
     actions.push("마스터 기밀등급을 '사내한'으로 설정");
+  }
+
+  if (raw.includes("브랜드 락 해제") || lower.includes("unlock brand")) {
+    ops.push({ op: "set-brand-lock", brandLock: { enabled: false } });
+    actions.push("브랜드 락(Brand Lock) 해제");
+  } else if (raw.includes("브랜드 락") || lower.includes("brand lock")) {
+    ops.push({
+      op: "set-brand-lock",
+      brandLock: {
+        enabled: true,
+        lockTheme: deck.theme,
+        orgName: deck.master?.companyName ?? "ENTERPRISE CI",
+      },
+    });
+    actions.push(`브랜드 락(Brand Lock) 활성화 (${deck.theme})`);
   }
 
   const companyMatch = raw.match(/(?:회사명|company)\s*[:=]\s*([^\n,;]+)/i);

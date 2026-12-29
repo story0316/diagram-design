@@ -1,5 +1,6 @@
 import { resolveTheme, type BrandTokens, type DeckIR, type SlideSpec } from "@diagram-design/ir";
 import { renderSlideSvg } from "@diagram-design/layout";
+import { auditBrandLock } from "./brand-lock.js";
 import { auditThemeContrast, type QaFinding } from "./contrast.js";
 import { auditGeometry } from "./geometry.js";
 import { auditSlideMath } from "./math-check.js";
@@ -32,7 +33,10 @@ export function validateSlide(slide: SlideSpec, tokens: BrandTokens): QaReport {
 
 export function validateDeck(deck: DeckIR): QaReport {
   const tokens = resolveTheme(deck.theme, deck.customTokens);
-  const findings: QaFinding[] = [...auditThemeContrast(tokens)];
+  const findings: QaFinding[] = [
+    ...auditThemeContrast(tokens),
+    ...auditBrandLock(deck),
+  ];
   for (const slide of deck.slides) {
     const rendered = renderSlideSvg(slide, tokens);
     findings.push(...auditGeometry(slide, rendered));

@@ -2,7 +2,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { DeckIRSchema, resolveTheme, ThemeIdSchema } from "@diagram-design/ir";
-import { exportDeckHtml, exportDeckToPptxBytes, exportSlideSvg } from "./index.js";
+import {
+  exportDeckHtml,
+  exportDeckToFigmaHandoff,
+  exportDeckToPptxBytes,
+  exportSlideSvg,
+} from "./index.js";
 
 function getArg(args: string[], flag: string): string | undefined {
   const idx = args.indexOf(flag);
@@ -17,7 +22,7 @@ async function main(): Promise<void> {
   const themeOverride = getArg(args, "--theme");
 
   if (!inputPath) {
-    console.error("Usage: cli.ts --input <deck.ir.json> [--out-dir <dir>] [--formats pptx,svg,html] [--theme <id>]");
+    console.error("Usage: cli.ts --input <deck.ir.json> [--out-dir <dir>] [--formats pptx,svg,html,figma] [--theme <id>]");
     process.exit(2);
   }
 
@@ -55,6 +60,13 @@ async function main(): Promise<void> {
     const dest = path.join(outDir, `${base}.html`);
     fs.writeFileSync(dest, html, "utf8");
     console.log(`[HTML] ${dest} (${Buffer.byteLength(html)} bytes)`);
+  }
+
+  if (formats.has("figma")) {
+    const payload = JSON.stringify(exportDeckToFigmaHandoff(deck), null, 2);
+    const dest = path.join(outDir, `${base}.figma.json`);
+    fs.writeFileSync(dest, payload, "utf8");
+    console.log(`[FIGMA] ${dest} (${Buffer.byteLength(payload)} bytes)`);
   }
 }
 

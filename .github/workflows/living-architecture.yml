@@ -1,0 +1,32 @@
+name: Living Architecture & Design QA
+
+on:
+  pull_request:
+    paths:
+      - "examples/**/*.ir.json"
+      - "packages/**"
+      - "apps/**"
+      - "skills/**"
+  push:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --config.dangerously-allow-all-builds=true
+      - name: Build & Typecheck
+        run: pnpm -r --sort build && pnpm -r typecheck
+      - name: Unit & Integration Tests
+        run: pnpm test
+      - name: Living Architecture & Brand Lock QA
+        run: pnpm exec tsx scripts/living-arch-check.ts
+      - name: Legacy Skin Regression Lint
+        run: python3 scripts/lint-skin.py --all --baseline

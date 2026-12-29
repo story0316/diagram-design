@@ -7,8 +7,12 @@ import {
   CONSULTING_KR_SAMPLE_DECK,
   DeckIRSchema,
   DIAGRAM_KINDS,
+  DOMAIN_ICONS,
+  ENTERPRISE_17_SAMPLE_DECK,
   EXTENDED_13_SAMPLE_DECK,
+  parseOoxmlThemeXml,
   planSmartPatch,
+  renderDomainIconSvg,
   resolveTheme,
   THEME_LIST,
 } from "@diagram-design/ir";
@@ -21,13 +25,49 @@ describe("@diagram-design/ir", () => {
     expect(THEME_LIST.length).toBe(7);
   });
 
-  it("validates the extended 13-slide deck covering all 13 diagram kinds and SlideMaster", () => {
-    const parsed = DeckIRSchema.parse(EXTENDED_13_SAMPLE_DECK);
-    expect(DIAGRAM_KINDS).toHaveLength(13);
-    expect(parsed.slides).toHaveLength(13);
-    expect(new Set(parsed.slides.map((s) => s.kind)).size).toBe(13);
-    expect(parsed.master?.companyName).toBe("ACME KOREA DX");
-    expect(parsed.master?.confidentiality).toBe("대외비");
+  it("validates the 13-slide extended deck and 17-slide enterprise deck covering all 17 kinds", () => {
+    const parsed13 = DeckIRSchema.parse(EXTENDED_13_SAMPLE_DECK);
+    expect(parsed13.slides).toHaveLength(13);
+    expect(parsed13.master?.companyName).toBe("ACME KOREA DX");
+    expect(parsed13.master?.confidentiality).toBe("대외비");
+
+    const parsed17 = DeckIRSchema.parse(ENTERPRISE_17_SAMPLE_DECK);
+    expect(DIAGRAM_KINDS).toHaveLength(17);
+    expect(parsed17.slides).toHaveLength(17);
+    expect(new Set(parsed17.slides.map((s) => s.kind)).size).toBe(17);
+  });
+
+  it("exposes 32 PPT-safe enterprise domain icons and renders SVG paths", () => {
+    expect(DOMAIN_ICONS).toHaveLength(32);
+    const svg = renderDomainIconSvg("sec-shield", 10, 20, 18, "#0f2440");
+    expect(svg).toContain('data-icon="sec-shield"');
+    expect(svg).toContain("#0f2440");
+  });
+
+  it("parses corporate OOXML theme1.xml into BrandTokens and SlideMaster", () => {
+    const xml = `<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Hyundai DX">
+      <a:themeElements>
+        <a:clrScheme name="Hyundai">
+          <a:dk1><a:srgbClr val="111827"/></a:dk1>
+          <a:lt1><a:srgbClr val="FFFFFF"/></a:lt1>
+          <a:dk2><a:srgbClr val="002C5F"/></a:dk2>
+          <a:lt2><a:srgbClr val="F4F6F9"/></a:lt2>
+          <a:accent1><a:srgbClr val="0057B8"/></a:accent1>
+          <a:accent2><a:srgbClr val="C8322B"/></a:accent2>
+          <a:accent3><a:srgbClr val="1E7A46"/></a:accent3>
+        </a:clrScheme>
+        <a:fontScheme name="KR">
+          <a:majorFont><a:latin typeface="Calibri"/><a:ea typeface="Pretendard"/></a:majorFont>
+          <a:minorFont><a:latin typeface="Calibri"/><a:ea typeface="Pretendard"/></a:minorFont>
+        </a:fontScheme>
+      </a:themeElements>
+    </a:theme>`;
+    const res = parseOoxmlThemeXml(xml);
+    expect(res.themeName).toBe("Hyundai DX");
+    expect(res.tokens.navy).toBe("#002c5f");
+    expect(res.tokens.accent).toBe("#0057b8");
+    expect(res.master.pptxFontFace).toBe("Pretendard");
+    expect(res.palette.length).toBeGreaterThanOrEqual(6);
   });
 
   it("rejects invalid hex tokens in themes", () => {
@@ -45,7 +85,7 @@ describe("@diagram-design/ir", () => {
     expect(merged.navy).toBe("#0f2440");
   });
 
-  it("applies patches immutably, updates master, and preserves layoutOverrides", () => {
+  it("applies patches immutably, updates master & brandLock, and preserves layoutOverrides", () => {
     const withOverride = applyPatches(CONSULTING_KR_SAMPLE_DECK, [
       {
         op: "set-layout-override",
@@ -65,6 +105,10 @@ describe("@diagram-design/ir", () => {
         master: { companyName: "SAMSUNG DX", confidentiality: "CONFIDENTIAL" },
       },
       {
+        op: "set-brand-lock",
+        brandLock: { enabled: true, lockTheme: "consulting-samsung", orgName: "SAMSUNG DX" },
+      },
+      {
         op: "update-chrome",
         slideId: "slide-07-architecture",
         chrome: { actionTitle: "수정된 아키텍처 타이틀" },
@@ -82,6 +126,7 @@ describe("@diagram-design/ir", () => {
     expect(updated.theme).toBe("consulting-samsung");
     expect(updated.master?.companyName).toBe("SAMSUNG DX");
     expect(updated.master?.confidentiality).toBe("CONFIDENTIAL");
+    expect(updated.brandLock?.enabled).toBe(true);
     expect(CONSULTING_KR_SAMPLE_DECK.theme).toBe("consulting-kr");
     expect(updated.slides[6].layoutOverrides?.lakehouse).toEqual({
       dx: 16,
@@ -145,17 +190,18 @@ describe("@diagram-design/ir", () => {
     expect(boundGantt.tasks[1].milestone).toBe(true);
   });
 
-  it("plans deterministic smart patches from Korean natural language commands", () => {
+  it("plans deterministic smart patches including Brand Lock and Phase 3 kinds", () => {
     const plan = planSmartPatch(
-      EXTENDED_13_SAMPLE_DECK,
-      EXTENDED_13_SAMPLE_DECK.slides[0].id,
-      "테마를 삼성 블루로 바꾸고 대외비 설정, 회사명: 현대오토에버, 플라이휠 추가",
+      ENTERPRISE_17_SAMPLE_DECK,
+      ENTERPRISE_17_SAMPLE_DECK.slides[0].id,
+      "테마를 삼성 블루로 바꾸고 대외비 설정, 브랜드 락, 회사명: 현대오토에버, KPI 대시보드 추가",
     );
-    const updated = applyPatches(EXTENDED_13_SAMPLE_DECK, plan.ops);
+    const updated = applyPatches(ENTERPRISE_17_SAMPLE_DECK, plan.ops);
     expect(updated.theme).toBe("consulting-samsung");
     expect(updated.master?.confidentiality).toBe("대외비");
     expect(updated.master?.companyName).toBe("현대오토에버");
-    expect(updated.slides).toHaveLength(14);
-    expect(updated.slides[13].kind).toBe("loop");
+    expect(updated.brandLock?.enabled).toBe(true);
+    expect(updated.slides).toHaveLength(18);
+    expect(updated.slides[17].kind).toBe("kpi-dashboard");
   });
 });

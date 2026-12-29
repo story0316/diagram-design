@@ -7,8 +7,13 @@ import {
   bindCsvToWaterfall,
   CONSULTING_KR_SAMPLE_DECK,
   DeckIRSchema,
+  decodeBase64ToBytes,
   DIAGRAM_KINDS,
+  DOMAIN_ICONS,
+  ENTERPRISE_17_SAMPLE_DECK,
   EXTENDED_13_SAMPLE_DECK,
+  extractThemeFromPotxBytes,
+  parseOoxmlThemeXml,
   PatchOpSchema,
   planSmartPatch,
   resolveTheme,
@@ -23,7 +28,9 @@ import {
   validateSlide,
 } from "@diagram-design/qa";
 import {
+  diffDeckIr,
   exportDeckHtml,
+  exportDeckToFigmaHandoff,
   exportDeckToPptxBytes,
   exportSlideHtml,
   exportSlideSvg,
@@ -34,7 +41,7 @@ export const MCP_TOOL_DEFINITIONS = [
   {
     name: "list_diagram_types",
     description:
-      "List all 13 supported IR diagram kinds, built-in themes/Corporate CI presets, and sample deck metadata.",
+      "List all 17 supported IR diagram kinds, 32 enterprise domain icons, built-in themes/Corporate CI presets, and sample deck metadata.",
     inputSchema: { type: "object", properties: {} },
   },
   {
@@ -94,7 +101,7 @@ export const MCP_TOOL_DEFINITIONS = [
   {
     name: "validate_diagram",
     description:
-      "Run WCAG AA contrast, geometric collision/overflow/4px-grid, and consulting math reconciliation QA.",
+      "Run WCAG AA contrast, Brand Lock governance, geometric collision/overflow/4px-grid, and consulting math reconciliation QA.",
     inputSchema: {
       type: "object",
       properties: {
@@ -117,9 +124,46 @@ export const MCP_TOOL_DEFINITIONS = [
     },
   },
   {
+    name: "extract_potx_theme",
+    description:
+      "Extract corporate colors, fonts, and SlideMaster settings from OOXML theme1.xml or base64-encoded .potx/.pptx archive.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        themeXml: { type: "string", description: "Raw OOXML ppt/theme/theme1.xml content" },
+        potxBase64: { type: "string", description: "Base64-encoded .potx or .pptx binary" },
+      },
+    },
+  },
+  {
+    name: "export_figma_handoff",
+    description:
+      "Compile a DeckIR into a Figma Plugin Handoff JSON payload (Figma Variables collection + 16:9 frames + PPT-safe vector stages).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        deck: { type: "object" },
+      },
+      required: ["deck"],
+    },
+  },
+  {
+    name: "diff_living_architecture",
+    description:
+      "Compute a semantic GitOps Living Architecture diff between base and head DeckIR snapshots and return Markdown PR report.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        baseDeck: { type: "object" },
+        headDeck: { type: "object" },
+      },
+      required: ["baseDeck", "headDeck"],
+    },
+  },
+  {
     name: "export_deck",
     description:
-      "Write a DeckIR to native editable .pptx, PPT-safe .svg, and/or standalone .html inside outDir.",
+      "Write a DeckIR to native editable .pptx, PPT-safe .svg, standalone .html, and/or .figma.json inside outDir.",
     inputSchema: {
       type: "object",
       properties: {
@@ -128,7 +172,7 @@ export const MCP_TOOL_DEFINITIONS = [
         baseName: { type: "string" },
         formats: {
           type: "array",
-          items: { type: "string", enum: ["pptx", "svg", "html"] },
+          items: { type: "string", enum: ["pptx", "svg", "html", "figma"] },
         },
       },
       required: ["deck", "outDir"],
@@ -144,6 +188,7 @@ export async function handleToolCall(
     case "list_diagram_types": {
       return {
         kinds: DIAGRAM_KINDS,
+        icons: DOMAIN_ICONS.map((ic) => ({ id: ic.id, label: ic.label, category: ic.category })),
         themes: THEME_LIST.map((t) => ({
           id: t.id,
           label: t.label,
@@ -158,6 +203,11 @@ export async function handleToolCall(
           title: EXTENDED_13_SAMPLE_DECK.title,
           slideCount: EXTENDED_13_SAMPLE_DECK.slides.length,
           slideIds: EXTENDED_13_SAMPLE_DECK.slides.map((s) => s.id),
+        },
+        enterpriseDeck: {
+          title: ENTERPRISE_17_SAMPLE_DECK.title,
+          slideCount: ENTERPRISE_17_SAMPLE_DECK.slides.length,
+          slideIds: ENTERPRISE_17_SAMPLE_DECK.slides.map((s) => s.id),
         },
       };
     }
@@ -254,12 +304,33 @@ export async function handleToolCall(
         : extractBrandKitFromTokensJson(content);
     }
 
+    case "extract_potx_theme": {
+      if (typeof args.themeXml === "string" && args.themeXml.trim()) {
+        return parseOoxmlThemeXml(args.themeXml);
+      }
+      if (typeof args.potxBase64 === "string" && args.potxBase64.trim()) {
+        return extractThemeFromPotxBytes(decodeBase64ToBytes(args.potxBase64));
+      }
+      throw new Error("Either 'themeXml' or 'potxBase64' must be provided");
+    }
+
+    case "export_figma_handoff": {
+      const deck = DeckIRSchema.parse(args.deck);
+      return exportDeckToFigmaHandoff(deck);
+    }
+
+    case "diff_living_architecture": {
+      const baseDeck = DeckIRSchema.parse(args.baseDeck);
+      const headDeck = DeckIRSchema.parse(args.headDeck);
+      return diffDeckIr(baseDeck, headDeck);
+    }
+
     case "export_deck": {
       const deck = DeckIRSchema.parse(args.deck);
       const outDir = path.resolve(z.string().min(1).parse(args.outDir));
       const baseName = z.string().default("diagram-deck").parse(args.baseName);
       const formats = z
-        .array(z.enum(["pptx", "svg", "html"]))
+        .array(z.enum(["pptx", "svg", "html", "figma"]))
         .default(["pptx", "svg", "html"])
         .parse(args.formats);
 
@@ -286,6 +357,12 @@ export async function handleToolCall(
         const dest = path.join(outDir, `${baseName}.html`);
         fs.writeFileSync(dest, html, "utf8");
         written.push({ format: "html", path: dest, bytes: Buffer.byteLength(html) });
+      }
+      if (formats.includes("figma")) {
+        const figmaJson = JSON.stringify(exportDeckToFigmaHandoff(deck), null, 2);
+        const dest = path.join(outDir, `${baseName}.figma.json`);
+        fs.writeFileSync(dest, figmaJson, "utf8");
+        written.push({ format: "figma", path: dest, bytes: Buffer.byteLength(figmaJson) });
       }
 
       return {

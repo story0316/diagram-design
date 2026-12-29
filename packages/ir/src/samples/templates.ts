@@ -1,8 +1,17 @@
-import type { DiagramKind, SlideSpec } from "../schema.js";
+import type { DeckIR, DiagramKind, SlideSpec } from "../schema.js";
 import { CONSULTING_KR_SAMPLE_DECK } from "./consulting-kr-deck.js";
 
 const EXTRA_TEMPLATES: Record<
-  "flowchart" | "sequence" | "gantt" | "org-chart" | "bar-chart" | "loop",
+  | "flowchart"
+  | "sequence"
+  | "gantt"
+  | "org-chart"
+  | "bar-chart"
+  | "loop"
+  | "timeline"
+  | "funnel"
+  | "swimlane"
+  | "kpi-dashboard",
   SlideSpec
 > = {
   flowchart: {
@@ -251,6 +260,237 @@ const EXTRA_TEMPLATES: Record<
       ],
     },
   },
+  timeline: {
+    id: "slide-14-timeline",
+    format: "slide-16x9",
+    kind: "timeline",
+    chrome: {
+      kicker: "14 · 중장기 DX 마일스톤 | 4단계 추진 관문 및 핵심 KPI",
+      badge: "EXECUTIVE TIMELINE",
+      actionTitle:
+        "기반 구축(M1~M6)에서 자율 AI 운영(M19~M24)까지 4단계 관문(Stage-Gate)을 설정해 리스크를 단계적으로 통제",
+      highlightPhrase: "4단계 관문(Stage-Gate)을 설정해 리스크를 단계적으로 통제",
+      takeaways: [
+        { lead: "선행 Quick-Win:", text: "2단계(M7~M12)에 영업·설비 파일럿을 조기 배포해 현업 체감 성과 확보." },
+        { lead: "관문별 예산 집행:", text: "각 마일스톤 KPI 달성 여부 점검 후 차기 단계 CAPEX를 조건부 승인." },
+        { lead: "자율 운영 안착:", text: "24개월 차 전사 데이터 카탈로그 100% 연동 및 AI 에이전트 상시 운영 완성." },
+      ],
+      source: "DX 추진단 PMO 마스터 일정안(2026.12)",
+      note: "각 단계 하단 마일스톤 달성 시 경영위원회 Stage-Gate 승인 진행",
+      pageNumber: "14",
+    },
+    data: {
+      phases: [
+        {
+          id: "p1",
+          period: "Phase 1 · M1~M6",
+          title: "데이터 기반 구축",
+          milestone: "레이크하우스 개통",
+          kpi: "핵심 3대 DB 연동",
+          icon: "data-lake",
+          items: ["ERP·MES·CRM 표준 스키마", "제로트러스트 보안 게이트", "데이터 카탈로그 v1 오픈"],
+        },
+        {
+          id: "p2",
+          period: "Phase 2 · M7~M12",
+          title: "핵심 AI 파일럿",
+          milestone: "2대 킬러 앱 출시",
+          kpi: "연간 65억 조기 회수",
+          icon: "ai-llm",
+          focal: true,
+          items: ["설비 예지보전 AI 적용", "영업 RFP 코파일럿 오픈", "현업 프롬프트 CoE 운영"],
+        },
+        {
+          id: "p3",
+          period: "Phase 3 · M13~M18",
+          title: "전사 업무 확산",
+          milestone: "6대 본부 전면 배포",
+          kpi: "MAU 80% 돌파",
+          icon: "mfg-factory",
+          items: ["재무 결산·CS 자동화 통합", "SCM 수요예측 모델 고도화", "사내 AI 리터러시 인증"],
+        },
+        {
+          id: "p4",
+          period: "Phase 4 · M19~M24",
+          title: "자율 AI 고도화",
+          milestone: "자가 학습 플라이휠",
+          kpi: "영업이익 +440억",
+          icon: "fin-roi",
+          focal: true,
+          items: ["멀티 에이전트 자동 결재", "해외 법인 글로벌 롤아웃", "지속 MLOps 거버넌스 내재화"],
+        },
+      ],
+    },
+  },
+  funnel: {
+    id: "slide-15-funnel",
+    format: "slide-16x9",
+    kind: "funnel",
+    chrome: {
+      kicker: "15 · B2B 영업 파이프라인 진단 | AI 제안 자동화 도입 전후 전환 퍼널",
+      badge: "CONVERSION FUNNEL",
+      actionTitle:
+        "견적·RFP 대응 단계(이탈률 56%)가 최대 병목으로, AI 제안 자동화 도입 시 최종 수주율을 12% → 18%로 1.5배 제고 가능",
+      highlightPhrase: "견적·RFP 대응 단계(이탈률 56%)가 최대 병목",
+      takeaways: [
+        { lead: "핵심 이탈 구간:", text: "기술 검증 이후 RFP 작성 지연(평균 14일)으로 유망 리드의 절반 이상이 이탈." },
+        { lead: "AI 개선 레버:", text: "과거 수주 제안서 RAG 검색과 원가 자동 산출로 대응 리드타임을 3일로 단축." },
+        { lead: "매출 직결 효과:", text: "연간 1,200건 리드 기준 수주 72건 추가 확보 → 연 89억 원 순증 효과 기대." },
+      ],
+      source: "영업본부 CRM 파이프라인 실적 분석(2026.01~12)",
+      note: "전체 리드 1,200건 기준 단계별 누적 전환율(%) 자동 산출",
+      pageNumber: "15",
+    },
+    data: {
+      unit: "건",
+      stages: [
+        { id: "f1", label: "01. 인바운드·발굴 리드", value: 1200, sublabel: "마케팅·파트너 유입", conversionNote: "기준 100%" },
+        { id: "f2", label: "02. 유효 영업기회 (SQL)", value: 780, sublabel: "예산·일정 검증 완료", conversionNote: "전환 65.0%" },
+        { id: "f3", label: "03. 기술 검증 · PoC 통과", value: 520, sublabel: "아키텍처 적합성 승인", conversionNote: "전환 66.7%" },
+        { id: "f4", label: "04. RFP 제안 · 견적 제출", value: 230, sublabel: "핵심 병목 구간 (대응 지연)", conversionNote: "이탈 -55.8%", focal: true },
+        { id: "f5", label: "05. 최종 계약 · 수주 확정", value: 144, sublabel: "목표 AI 적용 시 216건(+50%)", conversionNote: "누적 12.0%", focal: true },
+      ],
+    },
+  },
+  swimlane: {
+    id: "slide-16-swimlane",
+    format: "slide-16x9",
+    kind: "swimlane",
+    chrome: {
+      kicker: "16 · 전사 협업 프로세스 | AI 신규 과제 승인 및 배포 스윔레인(Swimlane)",
+      badge: "CROSS-FUNCTIONAL SWIMLANE",
+      actionTitle:
+        "현업·DX CoE·정보보안 3개 조직 간 표준 핸드오프 프로토콜을 정립해, 과제 착수부터 배포까지 4주 이내 완결",
+      highlightPhrase: "3개 조직 간 표준 핸드오프 프로토콜을 정립",
+      takeaways: [
+        { lead: "책임 경계 명확화:", text: "요구 정의(현업) · 모델 구현(DX CoE) · 보안 게이트(정보보안) 역할을 단일 레인으로 분리." },
+        { lead: "병렬 사전 심의:", text: "데이터 마스킹 기준을 2주차 설계 단계에 선제 투입해 배포 직전 반려를 제거." },
+        { lead: "자동 감사 기록:", text: "모든 핸드오프 승인 이력이 CI/CD 파이프라인에 연동되어 컴플라이언스 상시 충족." },
+      ],
+      source: "DX 거버넌스 운영 규정 v2.1(2026.12)",
+      note: "파란 화살표는 핵심 보안·배포 승인 핸드오프 경로 표시",
+      pageNumber: "16",
+    },
+    data: {
+      lanes: [
+        { id: "lane-biz", name: "현업 사업부", role: "요구 정의 · UAT", focal: false },
+        { id: "lane-coe", name: "DX · AI CoE", role: "데이터 · 모델 구현", focal: true },
+        { id: "lane-sec", name: "정보보안 · 법무", role: "컴플라이언스 심의", focal: false },
+      ],
+      steps: [
+        { id: "s1", laneId: "lane-biz", col: 0, title: "과제 발의 · KPI 정의", sublabel: "W1 · ROI 산출", icon: "gov-target" },
+        { id: "s2", laneId: "lane-coe", col: 1, title: "데이터셋 · RAG 설계", sublabel: "W2 · SSOT 연동", icon: "data-lake", focal: true },
+        { id: "s3", laneId: "lane-sec", col: 1, title: "개인정보 · 보안 사전심의", sublabel: "W2 · PII 마스킹", icon: "sec-shield" },
+        { id: "s4", laneId: "lane-coe", col: 2, title: "모델 튜닝 · 품질 평가", sublabel: "W3 · 정확도 검증", icon: "ai-mlops" },
+        { id: "s5", laneId: "lane-sec", col: 3, title: "최종 보안 게이트 승인", sublabel: "W4 · 감사로그 확인", icon: "gov-check" },
+        { id: "s6", laneId: "lane-biz", col: 3, title: "현업 배포 · 성과 추적", sublabel: "W4 · 실시간 KPI", icon: "fin-roi", focal: true },
+      ],
+      handoffs: [
+        { from: "s1", to: "s2", label: "과제 승인" },
+        { from: "s2", to: "s3", label: "보안 검토", style: "accent" },
+        { from: "s3", to: "s4", label: "마스킹 통과", style: "accent" },
+        { from: "s4", to: "s5", label: "배포 요청" },
+        { from: "s5", to: "s6", label: "최종 오픈", style: "accent" },
+      ],
+    },
+  },
+  "kpi-dashboard": {
+    id: "slide-17-kpi-dashboard",
+    format: "slide-16x9",
+    kind: "kpi-dashboard",
+    chrome: {
+      kicker: "17 · 경영진 컨트롤타워 | 전사 DX 핵심 성과지표(KPI) 스코어카드",
+      badge: "EXECUTIVE KPI SCORECARD",
+      actionTitle:
+        "2026 Q4 기준 6대 핵심 KPI 중 5개 지표가 목표치를 초과 달성했으며, 보안·거버넌스 준수율 99.4% 유지",
+      highlightPhrase: "6대 핵심 KPI 중 5개 지표가 목표치를 초과 달성",
+      takeaways: [
+        { lead: "재무 성과 가시화:", text: "연환산 원가 절감 184억 원으로 1차년도 목표(160억) 대비 115% 초과 달성." },
+        { lead: "현업 채택률 상승:", text: "AI 코파일럿 주간 활성 사용자(WAU)가 78%까지 올라 전사 일상 업무로 안착." },
+        { lead: "집중 관리 지표:", text: "해외 법인 데이터 동기화율(72%)은 Q1 네트워크 증설을 통해 95%로 상향 예정." },
+      ],
+      source: "전사 DX 컨트롤타워 실시간 집계(2026.12.29 기준)",
+      note: "녹색: 목표 달성(>=90%) · 황색: 주의(70~89%) · 적색: 즉시 조치 필요(<70%)",
+      pageNumber: "17",
+    },
+    data: {
+      periodLabel: "2026 Q4 실적 현황 (목표 대비 달성률)",
+      kpis: [
+        {
+          id: "k1",
+          label: "연환산 재무 효익",
+          value: "184",
+          unit: "억 원",
+          delta: "+15% vs 목표",
+          status: "positive",
+          progress: 96,
+          target: "목표 160억",
+          icon: "fin-roi",
+          focal: true,
+        },
+        {
+          id: "k2",
+          label: "AI 코파일럿 WAU",
+          value: "78.4",
+          unit: "%",
+          delta: "+22%p QoQ",
+          status: "positive",
+          progress: 92,
+          target: "목표 75%",
+          icon: "ai-agent",
+          focal: true,
+        },
+        {
+          id: "k3",
+          label: "설비 비가동률 단축",
+          value: "-24.8",
+          unit: "%",
+          delta: "연 112시간 절감",
+          status: "positive",
+          progress: 95,
+          target: "목표 -20%",
+          icon: "mfg-factory",
+        },
+        {
+          id: "k4",
+          label: "데이터 통합률 (SSOT)",
+          value: "88.0",
+          unit: "%",
+          delta: "+14%p QoQ",
+          status: "positive",
+          progress: 88,
+          target: "목표 90%",
+          icon: "data-lake",
+        },
+        {
+          id: "k5",
+          label: "보안 · 감사 준수율",
+          value: "99.4",
+          unit: "%",
+          delta: "중대 사고 0건",
+          status: "positive",
+          progress: 99,
+          target: "목표 99%",
+          icon: "sec-shield",
+        },
+        {
+          id: "k6",
+          label: "해외법인 실시간 동기화",
+          value: "72.0",
+          unit: "%",
+          delta: "목표 대비 -8%p",
+          status: "warn",
+          progress: 72,
+          target: "목표 80%",
+          icon: "cloud-core",
+        },
+      ],
+      summaryBanner: {
+        title: "경영위원회 권고 조치",
+        desc: "국내 6대 본부 성과는 계획 초과 달성 중 — Q1 해외 3개 거점 전용선 증설 및 브랜드 락(Brand Lock) 전사 적용 승인 요청",
+      },
+    },
+  },
 };
 
 export function createTemplateSlide(kind: DiagramKind, id?: string): SlideSpec {
@@ -261,13 +501,13 @@ export function createTemplateSlide(kind: DiagramKind, id?: string): SlideSpec {
   return copy;
 }
 
-export const EXTENDED_13_SAMPLE_DECK = {
+export const EXTENDED_13_SAMPLE_DECK: DeckIR = {
   ...CONSULTING_KR_SAMPLE_DECK,
   title: "전사 데이터·AI 전환(DX) 마스터플랜 풀 덱 (13종 전 유형)",
   master: {
     companyName: "ACME KOREA DX",
-    confidentiality: "대외비" as const,
-    pptxFontFace: "Malgun Gothic" as const,
+    confidentiality: "대외비",
+    pptxFontFace: "Malgun Gothic",
     footerRightPrefix: "DX MASTERPLAN",
   },
   slides: [
@@ -278,5 +518,22 @@ export const EXTENDED_13_SAMPLE_DECK = {
     EXTRA_TEMPLATES["org-chart"],
     EXTRA_TEMPLATES["bar-chart"],
     EXTRA_TEMPLATES.loop,
+  ],
+};
+
+export const ENTERPRISE_17_SAMPLE_DECK: DeckIR = {
+  ...EXTENDED_13_SAMPLE_DECK,
+  title: "엔터프라이즈 DX 마스터플랜 통합 덱 (17종 전 유형 · Brand Lock)",
+  brandLock: {
+    enabled: false,
+    orgName: "ACME KOREA DX",
+    lockTheme: "consulting-kr",
+  },
+  slides: [
+    ...EXTENDED_13_SAMPLE_DECK.slides,
+    EXTRA_TEMPLATES.timeline,
+    EXTRA_TEMPLATES.funnel,
+    EXTRA_TEMPLATES.swimlane,
+    EXTRA_TEMPLATES["kpi-dashboard"],
   ],
 };

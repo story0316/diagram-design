@@ -104,5 +104,23 @@ export function auditSlideMath(slide: SlideSpec): QaFinding[] {
     }
   }
 
+  if (slide.kind === "funnel") {
+    for (let i = 1; i < slide.data.stages.length; i++) {
+      const prev = slide.data.stages[i - 1];
+      const curr = slide.data.stages[i];
+      if (curr.value > prev.value) {
+        findings.push({
+          id: `math-funnel-monotonic-${slide.id}-${curr.id}`,
+          category: "math",
+          severity: "warning",
+          slideId: slide.id,
+          elementId: curr.id,
+          message: `Funnel stage "${curr.label}" (${curr.value}) exceeds previous stage "${prev.label}" (${prev.value})`,
+          suggestion: "Ensure funnel stage counts decrease monotonically top-to-bottom",
+        });
+      }
+    }
+  }
+
   return findings;
 }
