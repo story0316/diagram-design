@@ -587,6 +587,93 @@ export const KpiDashboardDataSchema = z.object({
   }),
 });
 
+export const ComparisonTableDataSchema = z.object({
+  columns: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        name: z.string().min(1),
+        sublabel: z.string().optional(),
+        recommended: z.boolean().optional(),
+      }),
+    )
+    .min(2)
+    .max(4),
+  rows: z
+    .array(
+      z.object({
+        feature: z.string().min(1),
+        category: z.string().optional(),
+        cells: z
+          .array(
+            z.object({
+              status: z.enum(["full", "partial", "none", "text"]),
+              text: z.string().min(1),
+            }),
+          )
+          .min(2)
+          .max(4),
+      }),
+    )
+    .min(3)
+    .max(7),
+  summaryNote: z.string().optional(),
+});
+
+export const RiskHeatmapDataSchema = z.object({
+  xAxisLabel: z.string().default("재무 · 사업 영향도 (Impact)"),
+  yAxisLabel: z.string().default("발생 가능성 (Likelihood)"),
+  levels: z.tuple([z.string(), z.string(), z.string()]).default(["낮음 (Low)", "중간 (Med)", "높음 (High)"]),
+  risks: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        code: z.string().min(1),
+        title: z.string().min(1),
+        mitigation: z.string().min(1),
+        impact: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+        likelihood: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+        focal: z.boolean().optional(),
+      }),
+    )
+    .min(3)
+    .max(8),
+});
+
+export const PyramidHierarchyDataSchema = z.object({
+  tiers: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        levelTag: z.string().min(1),
+        title: z.string().min(1),
+        subtitle: z.string().min(1),
+        kpi: z.string().min(1),
+        focal: z.boolean().optional(),
+      }),
+    )
+    .min(3)
+    .max(5),
+});
+
+export const VennSynergyDataSchema = z.object({
+  centerTitle: z.string().min(1),
+  centerSubtitle: z.string().min(1),
+  circles: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        title: z.string().min(1),
+        subtitle: z.string().min(1),
+        bullets: z.array(z.string().min(1)).min(1).max(3),
+        focal: z.boolean().optional(),
+      }),
+    )
+    .min(2)
+    .max(3),
+  outcomeBanner: z.string().optional(),
+});
+
 const SlideBaseSchema = z.object({
   id: z.string().min(1),
   format: z.enum(["slide-16x9", "editorial"]).default("slide-16x9"),
@@ -663,6 +750,22 @@ export const SlideSpecSchema = z.discriminatedUnion("kind", [
     kind: z.literal("kpi-dashboard"),
     data: KpiDashboardDataSchema,
   }),
+  SlideBaseSchema.extend({
+    kind: z.literal("comparison-table"),
+    data: ComparisonTableDataSchema,
+  }),
+  SlideBaseSchema.extend({
+    kind: z.literal("risk-heatmap"),
+    data: RiskHeatmapDataSchema,
+  }),
+  SlideBaseSchema.extend({
+    kind: z.literal("pyramid-hierarchy"),
+    data: PyramidHierarchyDataSchema,
+  }),
+  SlideBaseSchema.extend({
+    kind: z.literal("venn-synergy"),
+    data: VennSynergyDataSchema,
+  }),
 ]);
 
 export type SlideSpec = z.infer<typeof SlideSpecSchema>;
@@ -691,6 +794,10 @@ export const DIAGRAM_KINDS: ReadonlyArray<{
   { kind: "funnel", label: "전환 퍼널 (Funnel)", description: "단계별 전환율·이탈 병목 분석", category: "data" },
   { kind: "swimlane", label: "부서 간 스윔레인", description: "조직 레인별 역할·핸드오프 프로세스", category: "architecture" },
   { kind: "kpi-dashboard", label: "경영진 KPI 스코어카드", description: "핵심 지표 타일·목표 달성률 대시보드", category: "data" },
+  { kind: "comparison-table", label: "경쟁·대안 비교표", description: "기능·비용·보안 체크 매트릭스", category: "consulting" },
+  { kind: "risk-heatmap", label: "리스크 히트맵 (3×3)", description: "발생가능성×영향도 리스크·대응안", category: "consulting" },
+  { kind: "pyramid-hierarchy", label: "전략 피라미드", description: "비전·전략·실행·기반 계층 구조", category: "consulting" },
+  { kind: "venn-synergy", label: "시너지 벤다이어그램", description: "핵심 역량 교집합·융합 가치 도식", category: "consulting" },
 ];
 
 export const DeckIRSchema = z.object({
@@ -721,3 +828,7 @@ export type TimelineData = z.infer<typeof TimelineDataSchema>;
 export type FunnelData = z.infer<typeof FunnelDataSchema>;
 export type SwimlaneData = z.infer<typeof SwimlaneDataSchema>;
 export type KpiDashboardData = z.infer<typeof KpiDashboardDataSchema>;
+export type ComparisonTableData = z.infer<typeof ComparisonTableDataSchema>;
+export type RiskHeatmapData = z.infer<typeof RiskHeatmapDataSchema>;
+export type PyramidHierarchyData = z.infer<typeof PyramidHierarchyDataSchema>;
+export type VennSynergyData = z.infer<typeof VennSynergyDataSchema>;

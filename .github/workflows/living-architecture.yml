@@ -10,11 +10,17 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+  pull-requests: write
+
 jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -26,7 +32,18 @@ jobs:
         run: pnpm -r --sort build && pnpm -r typecheck
       - name: Unit & Integration Tests
         run: pnpm test
-      - name: Living Architecture & Brand Lock QA
-        run: pnpm exec tsx scripts/living-arch-check.ts
+      - name: Verify Repo-to-IR Living Architecture Sync
+        run: pnpm exec tsx scripts/repo-to-ir.ts --check
+      - name: Living Architecture & Brand Lock QA Report
+        id: living_arch
+        run: |
+          pnpm exec tsx scripts/living-arch-check.ts | tee living-arch-report.md
+          cat living-arch-report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Post PR Summary Comment
+        if: github.event_name == 'pull_request' && env.GH_TOKEN != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh pr comment "${{ github.event.pull_request.number }}" --body-file living-arch-report.md || true
       - name: Legacy Skin Regression Lint
         run: python3 scripts/lint-skin.py --all --baseline

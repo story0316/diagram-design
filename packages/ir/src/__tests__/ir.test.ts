@@ -10,6 +10,8 @@ import {
   DOMAIN_ICONS,
   ENTERPRISE_17_SAMPLE_DECK,
   EXTENDED_13_SAMPLE_DECK,
+  generateDeckFromBrief,
+  MASTER_21_SAMPLE_DECK,
   parseOoxmlThemeXml,
   planSmartPatch,
   renderDomainIconSvg,
@@ -25,16 +27,34 @@ describe("@diagram-design/ir", () => {
     expect(THEME_LIST.length).toBe(7);
   });
 
-  it("validates the 13-slide extended deck and 17-slide enterprise deck covering all 17 kinds", () => {
+  it("validates the 13-, 17-, and 21-slide master decks covering all 21 kinds", () => {
     const parsed13 = DeckIRSchema.parse(EXTENDED_13_SAMPLE_DECK);
     expect(parsed13.slides).toHaveLength(13);
     expect(parsed13.master?.companyName).toBe("ACME KOREA DX");
     expect(parsed13.master?.confidentiality).toBe("대외비");
 
     const parsed17 = DeckIRSchema.parse(ENTERPRISE_17_SAMPLE_DECK);
-    expect(DIAGRAM_KINDS).toHaveLength(17);
     expect(parsed17.slides).toHaveLength(17);
-    expect(new Set(parsed17.slides.map((s) => s.kind)).size).toBe(17);
+
+    const parsed21 = DeckIRSchema.parse(MASTER_21_SAMPLE_DECK);
+    expect(DIAGRAM_KINDS).toHaveLength(21);
+    expect(parsed21.slides).toHaveLength(21);
+    expect(new Set(parsed21.slides.map((s) => s.kind)).size).toBe(21);
+  });
+
+  it("generates a multi-slide executive deck from a Korean planning brief with reconciled Waterfall math", () => {
+    const res = generateDeckFromBrief(
+      "AI 제조 DX 전략\n- 영업이익 1000억 -> 1450억 성장\n- 경쟁 비교 및 보안 리스크 대응\n- 24개월 타임라인",
+      { maxSlides: 5 },
+    );
+    expect(res.mode).toBe("deterministic");
+    expect(res.deck.slides).toHaveLength(5);
+    const wf = res.deck.slides.find((s) => s.kind === "roadmap-waterfall");
+    expect(wf).toBeDefined();
+    if (wf && wf.kind === "roadmap-waterfall") {
+      expect(wf.data.bars[0].value).toBe(1000);
+      expect(wf.data.bars[5].value).toBe(1450);
+    }
   });
 
   it("exposes 32 PPT-safe enterprise domain icons and renders SVG paths", () => {

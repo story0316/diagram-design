@@ -6,9 +6,11 @@ import {
   CONSULTING_KR_SAMPLE_DECK,
   ENTERPRISE_17_SAMPLE_DECK,
   EXTENDED_13_SAMPLE_DECK,
+  MASTER_21_SAMPLE_DECK,
   resolveTheme,
 } from "@diagram-design/ir";
 import {
+  autoFixDeck,
   contrastRatio,
   extractBrandKitFromCss,
   extractBrandKitFromTokensJson,
@@ -24,7 +26,7 @@ describe("@diagram-design/qa", () => {
     expect(report.score).toBeGreaterThanOrEqual(95);
   });
 
-  it("passes 13-slide extended and 17-slide enterprise decks with 0 errors and 100 score", () => {
+  it("passes 13-, 17-, and 21-slide master decks with 0 errors and 100 score", () => {
     const r13 = validateDeck(EXTENDED_13_SAMPLE_DECK);
     expect(r13.errorCount).toBe(0);
     expect(r13.score).toBe(100);
@@ -32,20 +34,29 @@ describe("@diagram-design/qa", () => {
     const r17 = validateDeck(ENTERPRISE_17_SAMPLE_DECK);
     expect(r17.errorCount).toBe(0);
     expect(r17.score).toBe(100);
+
+    const r21 = validateDeck(MASTER_21_SAMPLE_DECK);
+    expect(r21.errorCount).toBe(0);
+    expect(r21.score).toBe(100);
   });
 
-  it("enforces Brand Lock governance against theme drift and unauthorized colors", () => {
-    const locked = applyPatches(ENTERPRISE_17_SAMPLE_DECK, [
-      {
-        op: "set-brand-lock",
-        brandLock: { enabled: true, lockTheme: "consulting-kr", orgName: "ACME CI" },
-      },
-      { op: "set-theme", theme: "consulting-sk" },
-      { op: "set-custom-tokens", tokens: { accent: "#ff00aa" } },
-    ]);
-    const report = validateDeck(locked);
-    expect(report.findings.some((f) => f.id === "brand-lock-theme-drift" && f.severity === "error")).toBe(true);
-    expect(report.findings.some((f) => f.id === "brand-lock-color-accent" && f.severity === "error")).toBe(true);
+  it("enforces Brand Lock governance and auto-fixes Brand Lock + Waterfall + overlap errors to 100/100", () => {
+    const broken = JSON.parse(JSON.stringify(MASTER_21_SAMPLE_DECK));
+    broken.brandLock = { enabled: true, lockTheme: "consulting-kr", orgName: "ACME CI" };
+    broken.theme = "consulting-sk";
+    broken.customTokens = { accent: "#ff00aa" };
+    broken.slides[2].data.bars[5].value = 9999; // broken waterfall total
+    broken.slides[6].layoutOverrides = { erp: { dx: 0, dy: 148 } }; // overlapping node
+
+    const before = validateDeck(broken);
+    expect(before.errorCount).toBeGreaterThanOrEqual(3);
+    expect(before.findings.some((f) => f.id === "brand-lock-theme-drift")).toBe(true);
+    expect(before.findings.some((f) => f.id === "brand-lock-color-accent")).toBe(true);
+
+    const fixed = autoFixDeck(broken);
+    expect(fixed.appliedFixes.length).toBeGreaterThanOrEqual(4);
+    expect(fixed.afterQa.errorCount).toBe(0);
+    expect(fixed.afterQa.score).toBe(100);
   });
 
   it("catches Waterfall sum mismatch as an error", () => {

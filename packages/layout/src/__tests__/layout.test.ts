@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CONSULTING_KR_SAMPLE_DECK,
-  ENTERPRISE_17_SAMPLE_DECK,
+  MASTER_21_SAMPLE_DECK,
   resolveTheme,
 } from "@diagram-design/ir";
 import {
@@ -16,8 +16,8 @@ import {
 describe("@diagram-design/layout", () => {
   const tokens = resolveTheme("consulting-kr");
 
-  it("renders valid SVG with zero NaN coordinates for all 17 diagram kinds", () => {
-    for (const slide of ENTERPRISE_17_SAMPLE_DECK.slides) {
+  it("renders valid SVG with zero NaN coordinates for all 21 diagram kinds", () => {
+    for (const slide of MASTER_21_SAMPLE_DECK.slides) {
       const res = renderSlideSvg(slide, tokens);
       expect(res.svg.startsWith("<svg ")).toBe(true);
       expect(res.svg).not.toContain("NaN");
@@ -68,10 +68,10 @@ describe("@diagram-design/layout", () => {
     expect(totals.map((t) => t.weightedScore)).toEqual([3.3, 4.5, 4.1]);
   });
 
-  it("compiles a full 17-slide HTML deck including SlideMaster confidentiality badge", () => {
-    const html = renderDeckHtml(ENTERPRISE_17_SAMPLE_DECK);
+  it("compiles a full 21-slide HTML deck including SlideMaster confidentiality badge", () => {
+    const html = renderDeckHtml(MASTER_21_SAMPLE_DECK);
     expect(html).toContain("<!DOCTYPE html>");
-    expect((html.match(/<article class="slide">/g) ?? []).length).toBe(17);
+    expect((html.match(/<article class="slide">/g) ?? []).length).toBe(21);
     expect(html).toContain("대외비");
     expect(html).toContain("ACME KOREA DX");
   });

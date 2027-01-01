@@ -10,20 +10,22 @@ import {
 import { handleToolCall, MCP_TOOL_DEFINITIONS } from "@diagram-design/mcp-server";
 
 describe("@diagram-design/mcp-server", () => {
-  it("exposes 11 tools and lists all 17 diagram kinds, 32 icons, and 7 themes", async () => {
-    expect(MCP_TOOL_DEFINITIONS).toHaveLength(11);
+  it("exposes 14 tools and lists all 21 diagram kinds, 32 icons, and 7 themes", async () => {
+    expect(MCP_TOOL_DEFINITIONS).toHaveLength(14);
     const res = (await handleToolCall("list_diagram_types")) as {
       kinds: unknown[];
       icons: unknown[];
       themes: unknown[];
       extendedDeck: { slideCount: number };
       enterpriseDeck: { slideCount: number };
+      masterDeck: { slideCount: number };
     };
-    expect(res.kinds).toHaveLength(17);
+    expect(res.kinds).toHaveLength(21);
     expect(res.icons).toHaveLength(32);
     expect(res.themes).toHaveLength(7);
     expect(res.extendedDeck.slideCount).toBe(13);
     expect(res.enterpriseDeck.slideCount).toBe(17);
+    expect(res.masterDeck.slideCount).toBe(21);
   });
 
   it("renders, patches (preserving overrides), validates, and extracts brand kit", async () => {
@@ -58,15 +60,41 @@ describe("@diagram-design/mcp-server", () => {
     expect(brand.tokens.navy).toBe("#0a2540");
   });
 
-  it("handles smart_patch, bind_csv_data, extract_potx_theme, export_figma_handoff, and diff_living_architecture", async () => {
+  it("handles smart_patch, bind_csv_data, auto_fix_diagram, generate_storyline, generate_repo_architecture, potx, figma, and diff", async () => {
     const smart = (await handleToolCall("smart_patch", {
       deck: EXTENDED_13_SAMPLE_DECK,
       activeSlideId: EXTENDED_13_SAMPLE_DECK.slides[0].id,
-      prompt: "테마를 삼성 블루로 바꾸고 간트 추가",
+      prompt: "테마를 삼성 블루로 바꾸고 리스크 추가",
     })) as { deck: typeof EXTENDED_13_SAMPLE_DECK; qa: { errorCount: number } };
     expect(smart.deck.theme).toBe("consulting-samsung");
     expect(smart.deck.slides).toHaveLength(14);
     expect(smart.qa.errorCount).toBe(0);
+
+    const broken = JSON.parse(JSON.stringify(EXTENDED_13_SAMPLE_DECK));
+    broken.slides[2].data.bars[5].value = 9999;
+    const fixed = (await handleToolCall("auto_fix_diagram", { deck: broken })) as {
+      appliedFixes: string[];
+      afterQa: { errorCount: number; score: number };
+    };
+    expect(fixed.appliedFixes.length).toBeGreaterThanOrEqual(1);
+    expect(fixed.afterQa.errorCount).toBe(0);
+
+    const story = (await handleToolCall("generate_storyline", {
+      brief: "DX 전략\n- 매출 500억 -> 800억\n- 리스크 대응\n- 비교표",
+      maxSlides: 4,
+    })) as { deck: { slides: unknown[] }; qa: { errorCount: number } };
+    expect(story.deck.slides).toHaveLength(4);
+    expect(story.qa.errorCount).toBe(0);
+
+    const repoArch = (await handleToolCall("generate_repo_architecture", {
+      repoName: "acme-app",
+      packages: [
+        { name: "@acme/web", path: "apps/web", dependencies: ["@acme/core"] },
+        { name: "@acme/core", path: "packages/core", dependencies: [] },
+      ],
+    })) as { deck: { slides: unknown[] }; qa: { errorCount: number } };
+    expect(repoArch.deck.slides).toHaveLength(1);
+    expect(repoArch.qa.errorCount).toBe(0);
 
     const barSlide = EXTENDED_13_SAMPLE_DECK.slides.find((s) => s.kind === "bar-chart")!;
     const bound = (await handleToolCall("bind_csv_data", {
@@ -104,6 +132,7 @@ describe("@diagram-design/mcp-server", () => {
         deck: CONSULTING_KR_SAMPLE_DECK,
         outDir: tmp,
         baseName: "unit-deck",
+        nativeCharts: true,
         formats: ["pptx", "svg", "html", "figma"],
       })) as { files: Array<{ format: string; path: string; bytes: number }> };
 

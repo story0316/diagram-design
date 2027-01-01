@@ -29,6 +29,12 @@ import {
   renderSwimlanePptx,
   renderTimelinePptx,
 } from "./pptx-phase3.js";
+import {
+  renderComparisonTablePptx,
+  renderPyramidHierarchyPptx,
+  renderRiskHeatmapPptx,
+  renderVennSynergyPptx,
+} from "./pptx-phase4.js";
 
 type PptxInstance = InstanceType<typeof PptxGenJSModule>;
 type PptxSlide = ReturnType<PptxInstance["addSlide"]>;
@@ -840,7 +846,15 @@ function renderArchitecturePptx(
   }
 }
 
-export function buildPptxPresentation(deck: DeckIR): PptxInstance {
+export interface ExportPptxOptions {
+  /** Emit PowerPoint native editable OOXML charts (backed by Excel worksheet XML) for bar-chart slides */
+  nativeCharts?: boolean;
+}
+
+export function buildPptxPresentation(
+  deck: DeckIR,
+  options: ExportPptxOptions = {},
+): PptxInstance {
   const pptx = new PptxCtor();
   pptx.layout = "LAYOUT_WIDE"; // 13.333" x 7.5" (16:9)
   pptx.title = deck.title;
@@ -898,7 +912,36 @@ export function buildPptxPresentation(deck: DeckIR): PptxInstance {
         renderOrgChartPptx(slide, spec.data, tokens, helpers);
         break;
       case "bar-chart":
-        renderBarChartPptx(slide, spec.data, tokens, helpers);
+        if (options.nativeCharts) {
+          slide.addChart(
+            pptx.ChartType.bar,
+            [
+              {
+                name: spec.data.unit,
+                labels: spec.data.items.map((it) => it.label),
+                values: spec.data.items.map((it) => it.value),
+              },
+            ],
+            {
+              x: STAGE_X + 0.1,
+              y: STAGE_Y + 0.1,
+              w: STAGE_W - 0.2,
+              h: STAGE_H - 0.2,
+              barDir: spec.data.orientation === "vertical" ? "col" : "bar",
+              showValue: true,
+              showLegend: false,
+              chartColors: [hex(tokens.accent)],
+              valAxisTitle: spec.data.unit,
+              valAxisTitleFontSize: 10,
+              catAxisLabelFontSize: 10,
+              valAxisLabelFontSize: 9,
+              dataLabelFontSize: 10,
+              dataLabelColor: hex(tokens.navy),
+            },
+          );
+        } else {
+          renderBarChartPptx(slide, spec.data, tokens, helpers);
+        }
         break;
       case "loop":
         renderLoopPptx(slide, spec.data, tokens, helpers);
@@ -915,14 +958,29 @@ export function buildPptxPresentation(deck: DeckIR): PptxInstance {
       case "kpi-dashboard":
         renderKpiDashboardPptx(slide, spec.data, tokens, helpers);
         break;
+      case "comparison-table":
+        renderComparisonTablePptx(slide, spec.data, tokens, helpers);
+        break;
+      case "risk-heatmap":
+        renderRiskHeatmapPptx(slide, spec.data, tokens, helpers);
+        break;
+      case "pyramid-hierarchy":
+        renderPyramidHierarchyPptx(slide, spec.data, tokens, helpers);
+        break;
+      case "venn-synergy":
+        renderVennSynergyPptx(slide, spec.data, tokens, helpers);
+        break;
     }
   });
 
   return pptx;
 }
 
-export async function exportDeckToPptxBytes(deck: DeckIR): Promise<Uint8Array> {
-  const pptx = buildPptxPresentation(deck);
+export async function exportDeckToPptxBytes(
+  deck: DeckIR,
+  options: ExportPptxOptions = {},
+): Promise<Uint8Array> {
+  const pptx = buildPptxPresentation(deck, options);
   const out = await pptx.write({ outputType: "uint8array" });
   return out instanceof Uint8Array ? out : new Uint8Array(out as ArrayBuffer);
 }
