@@ -42,6 +42,10 @@ import {
   loadDeckFromStorage,
   saveDeckToStorage,
 } from "./export-utils";
+import { HomeView } from "./HomeView";
+import { GalleryView } from "./GalleryView";
+import { LivingArchView } from "./LivingArchView";
+import { LIVING_ARCH_RESULT } from "./portal-data";
 
 const SAMPLE_CSS_BRAND = `:root {
   --color-canvas: #f1f4f8;
@@ -130,8 +134,19 @@ interface DragState {
 }
 
 type InspectorTab = "props" | "story" | "data" | "ir" | "brand";
+type PortalView = "home" | "gallery" | "studio" | "living-arch";
+
+function parseHashView(): PortalView {
+  if (typeof window === "undefined") return "home";
+  const raw = window.location.hash.replace(/^#\/?/, "").toLowerCase();
+  if (raw === "gallery" || raw === "studio" || raw === "living-arch" || raw === "home") {
+    return raw;
+  }
+  return "home";
+}
 
 export function App(): React.ReactElement {
+  const [view, setView] = useState<PortalView>(parseHashView);
   const [deck, setDeckState] = useState<DeckIR>(
     () =>
       loadDeckFromStorage() ??
@@ -147,6 +162,22 @@ export function App(): React.ReactElement {
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [exportStatus, setExportStatus] = useState<string>("");
   const [newSlideKind, setNewSlideKind] = useState<DiagramKind>("comparison-table");
+
+  const navigateTo = useCallback((nextView: PortalView) => {
+    setView(nextView);
+    if (typeof window !== "undefined") {
+      const targetHash = `#${nextView}`;
+      if (window.location.hash !== targetHash) {
+        window.history.replaceState(null, "", targetHash);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    const onHashChange = () => setView(parseHashView());
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
 
   // Inline double-click title editing
   const [editingTitle, setEditingTitle] = useState(false);
@@ -226,8 +257,9 @@ export function App(): React.ReactElement {
     saveDeckToStorage(deck);
   }, [deck]);
 
-  // Global keyboard shortcuts: Cmd/Ctrl+Z, Cmd/Ctrl+Shift+Z, Alt+ArrowLeft/Right
+  // Global keyboard shortcuts (active in Studio view): Cmd/Ctrl+Z, Cmd/Ctrl+Shift+Z, Alt+ArrowLeft/Right
   useEffect(() => {
+    if (view !== "studio") return;
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       const isInput = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
@@ -248,7 +280,7 @@ export function App(): React.ReactElement {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [undo, redo, deck.slides.length]);
+  }, [view, undo, redo, deck.slides.length]);
 
   useEffect(() => {
     setIrText(JSON.stringify(activeSlide, null, 2));
@@ -657,6 +689,72 @@ export function App(): React.ReactElement {
     setExportStatus("IR JSON 저장 완료");
   }
 
+  function handleOpenStudio(openStorylineTab = false): void {
+    if (openStorylineTab) {
+      setInspectorTab("story");
+    }
+    navigateTo("studio");
+  }
+
+  function handleLoadPresetDeck(presetDeck: DeckIR, startIdx = 0): void {
+    const cloned = JSON.parse(JSON.stringify(presetDeck)) as DeckIR;
+    commitDeck({
+      ...cloned,
+      theme: deck.theme,
+      ...(deck.customTokens ? { customTokens: deck.customTokens } : {}),
+    });
+    setActiveIdx(Math.max(0, Math.min(startIdx, cloned.slides.length - 1)));
+    setInspectorTab("props");
+    navigateTo("studio");
+    setExportStatus(`${cloned.slides.length}장 프리셋 덱을 스튜디오에 불러왔습니다`);
+  }
+
+  function handleEditKindInStudio(kind: DiagramKind): void {
+    const existingIdx = deck.slides.findIndex((s) => s.kind === kind);
+    if (existingIdx >= 0) {
+      setActiveIdx(existingIdx);
+      setInspectorTab("props");
+      navigateTo("studio");
+      setExportStatus(`'${kind}' 슬라이드로 이동했습니다`);
+      return;
+    }
+    handleAppendKindToDeck(kind);
+  }
+
+  function handleAppendKindToDeck(kind: DiagramKind): void {
+    const base = createTemplateSlide(kind);
+    const slide: SlideSpec = {
+      ...base,
+      id: `${kind}-${Date.now().toString(36).slice(-4)}`,
+    };
+    const nextIdx = deck.slides.length;
+    commitDeck((prev) => applyPatches(prev, [{ op: "add-slide", slide }]));
+    setActiveIdx(nextIdx);
+    setInspectorTab("props");
+    navigateTo("studio");
+    setExportStatus(`'${kind}' 슬라이드를 덱에 추가했습니다`);
+  }
+
+  function handleExportLivingArchSvg(): void {
+    const svg = exportSlideSvg(LIVING_ARCH_RESULT.slide, tokens, { figmaGrouped: true });
+    downloadBlob(svg, "image/svg+xml;charset=utf-8", "living-architecture.svg");
+    setExportStatus("Living Architecture SVG 저장 완료");
+  }
+
+  function handleExportLivingArchFigma(): void {
+    const payload = JSON.stringify(
+      exportDeckToFigmaHandoff({
+        ...LIVING_ARCH_RESULT.deck,
+        theme: deck.theme,
+        ...(deck.customTokens ? { customTokens: deck.customTokens } : {}),
+      }),
+      null,
+      2,
+    );
+    downloadBlob(payload, "application/json;charset=utf-8", "living-architecture.figma.json");
+    setExportStatus("Living Architecture Figma JSON 저장 완료");
+  }
+
   const titleText = activeSlide.chrome?.actionTitle ?? activeSlide.id;
   const hl = activeSlide.chrome?.highlightPhrase;
   const titleParts =
@@ -689,9 +787,53 @@ export function App(): React.ReactElement {
   return (
     <div className="studio-shell">
       <header className="topbar">
-        <div className="brand">
-          <span>Diagram Design Studio</span>
-          <span className="brand-pill">PHASE 4 · 21 KINDS · AUTO-FIX</span>
+        <div style={{ display: "flex", alignItems: "center", gap: "14px", minWidth: 0 }}>
+          <button
+            type="button"
+            className="brand"
+            data-testid="brand-home-btn"
+            onClick={() => navigateTo("home")}
+            style={{ background: "transparent", border: 0, color: "inherit", cursor: "pointer" }}
+          >
+            <span>Diagram Design</span>
+            <span className="brand-pill">21 KINDS</span>
+          </button>
+
+          <nav className="portal-nav" aria-label="주요 메뉴">
+            <button
+              type="button"
+              className={`portal-nav-btn ${view === "home" ? "active" : ""}`}
+              data-testid="nav-home"
+              onClick={() => navigateTo("home")}
+            >
+              홈
+            </button>
+            <button
+              type="button"
+              className={`portal-nav-btn ${view === "gallery" ? "active" : ""}`}
+              data-testid="nav-gallery"
+              onClick={() => navigateTo("gallery")}
+            >
+              템플릿 갤러리
+            </button>
+            <button
+              type="button"
+              className={`portal-nav-btn ${view === "studio" ? "active" : ""}`}
+              data-testid="nav-studio"
+              onClick={() => navigateTo("studio")}
+            >
+              스튜디오
+            </button>
+            <button
+              type="button"
+              className={`portal-nav-btn ${view === "living-arch" ? "active" : ""}`}
+              data-testid="nav-living-arch"
+              onClick={() => navigateTo("living-arch")}
+            >
+              Living Architecture
+            </button>
+          </nav>
+
           {deck.brandLock?.enabled && (
             <span
               className="brand-pill"
@@ -704,29 +846,9 @@ export function App(): React.ReactElement {
         </div>
 
         <div className="toolbar">
-          <button
-            type="button"
-            className="btn"
-            data-testid="btn-undo"
-            disabled={past.length === 0}
-            title="되돌리기 (Ctrl/Cmd+Z)"
-            onClick={undo}
-          >
-            ↩
-          </button>
-          <button
-            type="button"
-            className="btn"
-            data-testid="btn-redo"
-            disabled={future.length === 0}
-            title="다시 실행 (Ctrl/Cmd+Shift+Z)"
-            onClick={redo}
-          >
-            ↪
-          </button>
-
           <select
             className="select-top"
+            data-testid="select-global-theme"
             aria-label="Theme / Corporate CI preset"
             value={deck.theme}
             onChange={(e) => {
@@ -743,62 +865,145 @@ export function App(): React.ReactElement {
             ))}
           </select>
 
-          <button
-            type="button"
-            className="btn"
-            data-testid="btn-toggle-brand-lock"
-            onClick={toggleBrandLock}
-          >
-            {deck.brandLock?.enabled ? "Brand Lock: ON" : "Brand Lock: OFF"}
-          </button>
-          <button type="button" className="btn" onClick={() => setFitMode((v) => !v)}>
-            {fitMode ? "맞춤" : "1280px"}
-          </button>
-          <button type="button" className="btn" data-testid="btn-export-png" onClick={handleExportPng2x}>
-            PNG 2×
-          </button>
-          <button type="button" className="btn" onClick={handleExportSvg}>
-            SVG
-          </button>
-          <button type="button" className="btn" onClick={handleExportHtml}>
-            HTML
-          </button>
-          <button type="button" className="btn" onClick={handleExportPdf}>
-            PDF
-          </button>
-          <button
-            type="button"
-            className="btn"
-            data-testid="btn-export-figma"
-            onClick={handleExportFigma}
-          >
-            Figma
-          </button>
-          <label
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "4px",
-              fontSize: "11px",
-              color: "#e2e8f0",
-              cursor: "pointer",
-            }}
-            title="PowerPoint 내부 Excel 데이터 편집이 가능한 네이티브 차트 사용"
-          >
-            <input
-              type="checkbox"
-              data-testid="chk-native-charts"
-              checked={nativeCharts}
-              onChange={(e) => setNativeCharts(e.target.checked)}
-            />
-            Native차트
-          </label>
-          <button type="button" className="btn btn-primary" onClick={handleExportPptx}>
-            PPTX 다운로드 (편집 가능)
-          </button>
+          {view !== "studio" ? (
+            <button
+              type="button"
+              className="btn btn-primary"
+              data-testid="topbar-open-studio"
+              onClick={() => handleOpenStudio(false)}
+            >
+              스튜디오 열기 ({deck.slides.length}장)
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={handleExportPptx}
+            >
+              PPTX 다운로드 (편집 가능)
+            </button>
+          )}
         </div>
       </header>
 
+      {view === "home" && (
+        <div className="portal-scroll">
+          <HomeView
+            tokens={tokens}
+            activeDeckSlideCount={deck.slides.length}
+            activeQaScore={qa.score}
+            onOpenStudio={handleOpenStudio}
+            onOpenGallery={() => navigateTo("gallery")}
+            onOpenLivingArch={() => navigateTo("living-arch")}
+            onLoadPresetDeck={handleLoadPresetDeck}
+          />
+        </div>
+      )}
+
+      {view === "gallery" && (
+        <div className="portal-scroll">
+          <GalleryView
+            tokens={tokens}
+            onEditKindInStudio={handleEditKindInStudio}
+            onAppendKindToDeck={handleAppendKindToDeck}
+          />
+        </div>
+      )}
+
+      {view === "living-arch" && (
+        <div className="portal-scroll">
+          <LivingArchView
+            tokens={tokens}
+            onLoadLivingArchInStudio={(archDeck) => handleLoadPresetDeck(archDeck, 0)}
+            onExportLivingArchSvg={handleExportLivingArchSvg}
+            onExportLivingArchFigma={handleExportLivingArchFigma}
+          />
+        </div>
+      )}
+
+      {view === "studio" && (
+        <>
+          <div className="studio-subbar" role="toolbar" aria-label="스튜디오 편집 및 내보내기 도구">
+            <div className="studio-subbar-group">
+              <button
+                type="button"
+                className="subbar-btn"
+                data-testid="btn-undo"
+                disabled={past.length === 0}
+                title="되돌리기 (Ctrl/Cmd+Z)"
+                onClick={undo}
+              >
+                ↩ 되돌리기
+              </button>
+              <button
+                type="button"
+                className="subbar-btn"
+                data-testid="btn-redo"
+                disabled={future.length === 0}
+                title="다시 실행 (Ctrl/Cmd+Shift+Z)"
+                onClick={redo}
+              >
+                ↪ 다시 실행
+              </button>
+              <span className="subbar-divider" />
+              <button
+                type="button"
+                className="subbar-btn"
+                data-testid="btn-toggle-brand-lock"
+                onClick={toggleBrandLock}
+              >
+                {deck.brandLock?.enabled ? "Brand Lock: ON" : "Brand Lock: OFF"}
+              </button>
+              <button type="button" className="subbar-btn" onClick={() => setFitMode((v) => !v)}>
+                보기: {fitMode ? "화면 맞춤" : "1280px 원본"}
+              </button>
+            </div>
+
+            <div className="studio-subbar-group">
+              <button type="button" className="subbar-btn" data-testid="btn-export-png" onClick={handleExportPng2x}>
+                PNG 2×
+              </button>
+              <button type="button" className="subbar-btn" onClick={handleExportSvg}>
+                SVG
+              </button>
+              <button type="button" className="subbar-btn" onClick={handleExportHtml}>
+                HTML
+              </button>
+              <button type="button" className="subbar-btn" onClick={handleExportPdf}>
+                PDF
+              </button>
+              <button
+                type="button"
+                className="subbar-btn"
+                data-testid="btn-export-figma"
+                onClick={handleExportFigma}
+              >
+                Figma JSON
+              </button>
+              <span className="subbar-divider" />
+              <label
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "5px",
+                  fontSize: "11.5px",
+                  fontWeight: 600,
+                  color: "var(--ui-navy)",
+                  cursor: "pointer",
+                  padding: "0 4px",
+                }}
+                title="PowerPoint 내부 Excel 데이터 편집이 가능한 네이티브 차트 사용"
+              >
+                <input
+                  type="checkbox"
+                  data-testid="chk-native-charts"
+                  checked={nativeCharts}
+                  onChange={(e) => setNativeCharts(e.target.checked)}
+                />
+                Native 차트
+              </label>
+            </div>
+          </div>
       <div className="workspace">
         {/* Left Storyboard + Live QA Rail */}
         <aside className="left-rail">
@@ -1597,6 +1802,8 @@ export function App(): React.ReactElement {
           )}
         </aside>
       </div>
+        </>
+      )}
     </div>
   );
 }

@@ -78,7 +78,7 @@ diagram-design/
 │   └── mcp-server/          # Layer 5: Official stdio MCP server exposing 14 design, QA, storyline & GitOps tools
 └── apps/
     ├── api/                 # Layer 5: Headless REST API (node:http, incl. /api/sample-deck-21, /api/qa/autofix, /api/storyline, /api/gitops/repo-to-ir, /api/export/pptx?nativeCharts=true)
-    └── studio/              # Layer 5: 3-Way React + Vite Studio v2 (21-kind deck, 4px live drag-and-drop, inline title edit, Undo/Redo, localStorage, QA Auto-Fix, AI Storyline, binary .potx upload, 2x PNG/PDF, Figma, lazy PPTX)
+    └── studio/              # Layer 5: Unified Platform Web Portal (Home · 21-Kind Gallery · 3-Way Studio v2 · Living Architecture, hash-routed, 7 Corporate CIs, lazy PPTX)
 ```
 
 ---

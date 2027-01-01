@@ -16,6 +16,8 @@ export default defineConfig({
       "@diagram-design/exporter/svg": path.resolve(root, "../../packages/exporter/src/svg.ts"),
       "@diagram-design/exporter/html": path.resolve(root, "../../packages/exporter/src/html.ts"),
       "@diagram-design/exporter/figma": path.resolve(root, "../../packages/exporter/src/figma.ts"),
+      "@diagram-design/exporter/living-arch": path.resolve(root, "../../packages/exporter/src/living-arch.ts"),
+      "@diagram-design/exporter/repo-arch": path.resolve(root, "../../packages/exporter/src/repo-arch.ts"),
       "@diagram-design/exporter": path.resolve(root, "../../packages/exporter/src/index.ts"),
     },
   },
