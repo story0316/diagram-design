@@ -13,6 +13,8 @@ import {
   ENTERPRISE_17_SAMPLE_DECK,
   EXTENDED_13_SAMPLE_DECK,
   extractThemeFromPotxBytes,
+  generateDeckWithGeminiFallback,
+  MASTER_21_SAMPLE_DECK,
   parseOoxmlThemeXml,
   PatchOpSchema,
   planSmartPatch,
@@ -22,12 +24,14 @@ import {
 } from "@diagram-design/ir";
 import { renderSlideSvg } from "@diagram-design/layout";
 import {
+  autoFixDeck,
   extractBrandKitFromCss,
   extractBrandKitFromTokensJson,
   validateDeck,
   validateSlide,
 } from "@diagram-design/qa";
 import {
+  buildArchitectureFromManifests,
   diffDeckIr,
   exportDeckHtml,
   exportDeckToFigmaHandoff,
@@ -41,7 +45,7 @@ export const MCP_TOOL_DEFINITIONS = [
   {
     name: "list_diagram_types",
     description:
-      "List all 17 supported IR diagram kinds, 32 enterprise domain icons, built-in themes/Corporate CI presets, and sample deck metadata.",
+      "List all 21 supported IR diagram kinds, 32 enterprise domain icons, built-in themes/Corporate CI presets, and sample deck metadata.",
     inputSchema: { type: "object", properties: {} },
   },
   {
@@ -111,6 +115,47 @@ export const MCP_TOOL_DEFINITIONS = [
     },
   },
   {
+    name: "auto_fix_diagram",
+    description:
+      "Automatically remediate Brand Lock drift, WCAG AA contrast, Waterfall/Harvey/Funnel/Gantt math, 4px grid alignment, and overlapping nodes.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        deck: { type: "object" },
+      },
+      required: ["deck"],
+    },
+  },
+  {
+    name: "generate_storyline",
+    description:
+      "Compile a Korean/English executive brief or meeting memo into a validated multi-slide DeckIR (optionally enhanced via Gemini Helium).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        brief: { type: "string" },
+        theme: { type: "string" },
+        companyName: { type: "string" },
+        maxSlides: { type: "number" },
+      },
+      required: ["brief"],
+    },
+  },
+  {
+    name: "generate_repo_architecture",
+    description:
+      "Compile repository package/service manifests into a layered 4px-grid Living Architecture DeckIR.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        repoName: { type: "string" },
+        branch: { type: "string" },
+        packages: { type: "array", items: { type: "object" } },
+      },
+      required: ["repoName", "packages"],
+    },
+  },
+  {
     name: "extract_brand_kit",
     description:
       "Extract BrandTokens from CSS custom properties or Figma Variables / Style Dictionary JSON with automatic WCAG AA remediation.",
@@ -163,13 +208,14 @@ export const MCP_TOOL_DEFINITIONS = [
   {
     name: "export_deck",
     description:
-      "Write a DeckIR to native editable .pptx, PPT-safe .svg, standalone .html, and/or .figma.json inside outDir.",
+      "Write a DeckIR to native editable .pptx (with optional native OOXML charts), PPT-safe .svg, standalone .html, and/or .figma.json inside outDir.",
     inputSchema: {
       type: "object",
       properties: {
         deck: { type: "object" },
         outDir: { type: "string" },
         baseName: { type: "string" },
+        nativeCharts: { type: "boolean" },
         formats: {
           type: "array",
           items: { type: "string", enum: ["pptx", "svg", "html", "figma"] },
@@ -208,6 +254,11 @@ export async function handleToolCall(
           title: ENTERPRISE_17_SAMPLE_DECK.title,
           slideCount: ENTERPRISE_17_SAMPLE_DECK.slides.length,
           slideIds: ENTERPRISE_17_SAMPLE_DECK.slides.map((s) => s.id),
+        },
+        masterDeck: {
+          title: MASTER_21_SAMPLE_DECK.title,
+          slideCount: MASTER_21_SAMPLE_DECK.slides.length,
+          slideIds: MASTER_21_SAMPLE_DECK.slides.map((s) => s.id),
         },
       };
     }
@@ -296,6 +347,44 @@ export async function handleToolCall(
       return validateDeck(deck);
     }
 
+    case "auto_fix_diagram": {
+      const deck = DeckIRSchema.parse(args.deck);
+      return autoFixDeck(deck);
+    }
+
+    case "generate_storyline": {
+      const brief = z.string().min(1).parse(args.brief);
+      const res = await generateDeckWithGeminiFallback(brief, {
+        companyName: typeof args.companyName === "string" ? args.companyName : undefined,
+        maxSlides: typeof args.maxSlides === "number" ? args.maxSlides : undefined,
+        geminiApiKey: process.env.GEMINI_API_KEY,
+      });
+      const repaired = autoFixDeck(res.deck);
+      return { ...res, deck: repaired.deck, qa: repaired.afterQa };
+    }
+
+    case "generate_repo_architecture": {
+      const repoName = z.string().min(1).parse(args.repoName);
+      const packages = z
+        .array(
+          z.object({
+            name: z.string().min(1),
+            path: z.string().min(1),
+            layer: z.enum(["app", "service", "package", "infra"]).optional(),
+            description: z.string().optional(),
+            dependencies: z.array(z.string()).default([]),
+          }),
+        )
+        .min(1)
+        .parse(args.packages);
+      const built = buildArchitectureFromManifests({
+        repoName,
+        branch: typeof args.branch === "string" ? args.branch : undefined,
+        packages,
+      });
+      return { ...built, qa: validateDeck(built.deck) };
+    }
+
     case "extract_brand_kit": {
       const format = z.enum(["css", "json"]).parse(args.format);
       const content = z.string().min(1).parse(args.content);
@@ -329,6 +418,7 @@ export async function handleToolCall(
       const deck = DeckIRSchema.parse(args.deck);
       const outDir = path.resolve(z.string().min(1).parse(args.outDir));
       const baseName = z.string().default("diagram-deck").parse(args.baseName);
+      const nativeCharts = Boolean(args.nativeCharts);
       const formats = z
         .array(z.enum(["pptx", "svg", "html", "figma"]))
         .default(["pptx", "svg", "html"])
@@ -339,7 +429,7 @@ export async function handleToolCall(
       const written: Array<{ format: string; path: string; bytes: number }> = [];
 
       if (formats.includes("pptx")) {
-        const bytes = await exportDeckToPptxBytes(deck);
+        const bytes = await exportDeckToPptxBytes(deck, { nativeCharts });
         const dest = path.join(outDir, `${baseName}.pptx`);
         fs.writeFileSync(dest, bytes);
         written.push({ format: "pptx", path: dest, bytes: bytes.byteLength });

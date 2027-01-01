@@ -20,9 +20,10 @@ async function main(): Promise<void> {
   const outDirPath = getArg(args, "--out-dir") ?? "./exports/platform";
   const formatsRaw = getArg(args, "--formats") ?? "pptx,svg,html";
   const themeOverride = getArg(args, "--theme");
+  const nativeCharts = args.includes("--native-charts");
 
   if (!inputPath) {
-    console.error("Usage: cli.ts --input <deck.ir.json> [--out-dir <dir>] [--formats pptx,svg,html,figma] [--theme <id>]");
+    console.error("Usage: cli.ts --input <deck.ir.json> [--out-dir <dir>] [--formats pptx,svg,html,figma] [--theme <id>] [--native-charts]");
     process.exit(2);
   }
 
@@ -40,10 +41,10 @@ async function main(): Promise<void> {
   const tokens = resolveTheme(deck.theme, deck.customTokens);
 
   if (formats.has("pptx")) {
-    const bytes = await exportDeckToPptxBytes(deck);
+    const bytes = await exportDeckToPptxBytes(deck, { nativeCharts });
     const dest = path.join(outDir, `${base}.pptx`);
     fs.writeFileSync(dest, bytes);
-    console.log(`[PPTX] ${dest} (${bytes.byteLength} bytes, ${deck.slides.length} slides)`);
+    console.log(`[PPTX] ${dest} (${bytes.byteLength} bytes, ${deck.slides.length} slides${nativeCharts ? ", native-charts" : ""})`);
   }
 
   if (formats.has("svg")) {

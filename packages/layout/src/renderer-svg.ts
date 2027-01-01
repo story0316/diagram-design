@@ -26,6 +26,12 @@ import {
   renderSwimlane,
   renderTimeline,
 } from "./renderer-svg-phase3.js";
+import {
+  renderComparisonTable,
+  renderPyramidHierarchy,
+  renderRiskHeatmap,
+  renderVennSynergy,
+} from "./renderer-svg-phase4.js";
 
 export interface LayoutBox {
   id: string;
@@ -1060,5 +1066,13 @@ export function renderSlideSvg(slide: SlideSpec, tokens: BrandTokens): RenderRes
       return renderSwimlane(slide.data, tokens, w, h, slide.layoutOverrides);
     case "kpi-dashboard":
       return renderKpiDashboard(slide.data, tokens, w, h);
+    case "comparison-table":
+      return renderComparisonTable(slide.data, tokens, w, h);
+    case "risk-heatmap":
+      return renderRiskHeatmap(slide.data, tokens, w, h);
+    case "pyramid-hierarchy":
+      return renderPyramidHierarchy(slide.data, tokens, w, h);
+    case "venn-synergy":
+      return renderVennSynergy(slide.data, tokens, w, h);
   }
 }

@@ -47,9 +47,12 @@ describe("@diagram-design/api", () => {
 
     const d17 = await fetch(`${baseUrl}/api/sample-deck-17`).then((r) => r.json());
     expect(d17.slides.length).toBe(17);
+
+    const d21 = await fetch(`${baseUrl}/api/sample-deck-21`).then((r) => r.json());
+    expect(d21.slides.length).toBe(21);
   });
 
-  it("handles validate, patch, smart-patch, bind-csv, potx, figma, gitops/diff, brand, and pptx export", async () => {
+  it("handles validate, autofix, storyline, repo-to-ir, patch, smart-patch, bind-csv, potx, figma, diff, brand, and nativeCharts pptx", async () => {
     const qa = await fetch(`${baseUrl}/api/validate`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -57,6 +60,40 @@ describe("@diagram-design/api", () => {
     }).then((r) => r.json());
     expect(qa.errorCount).toBe(0);
     expect(qa.score).toBe(100);
+
+    const broken = JSON.parse(JSON.stringify(EXTENDED_13_SAMPLE_DECK));
+    broken.slides[2].data.bars[5].value = 8888;
+    const autoFixed = await fetch(`${baseUrl}/api/qa/autofix`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(broken),
+    }).then((r) => r.json());
+    expect(autoFixed.afterQa.errorCount).toBe(0);
+
+    const story = await fetch(`${baseUrl}/api/storyline`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        brief: "AI 플랫폼 도입 전략\n- 영업이익 1200억 -> 1600억\n- 리스크 대응 및 비교표",
+        maxSlides: 4,
+      }),
+    }).then((r) => r.json());
+    expect(story.deck.slides.length).toBe(4);
+    expect(story.qa.errorCount).toBe(0);
+
+    const repoArch = await fetch(`${baseUrl}/api/gitops/repo-to-ir`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        repoName: "demo-repo",
+        packages: [
+          { name: "@demo/web", path: "apps/web", dependencies: ["@demo/core"] },
+          { name: "@demo/core", path: "packages/core", dependencies: [] },
+        ],
+      }),
+    }).then((r) => r.json());
+    expect(repoArch.deck.slides.length).toBe(1);
+    expect(repoArch.qa.errorCount).toBe(0);
 
     const patched = await fetch(`${baseUrl}/api/patch`, {
       method: "POST",
@@ -128,7 +165,7 @@ describe("@diagram-design/api", () => {
     }).then((r) => r.json());
     expect(brand.tokens.accent).toBe("#1d5bbf");
 
-    const pptxRes = await fetch(`${baseUrl}/api/export/pptx`, {
+    const pptxRes = await fetch(`${baseUrl}/api/export/pptx?nativeCharts=true`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(ENTERPRISE_17_SAMPLE_DECK),

@@ -25,6 +25,10 @@ const KIND_KEYWORDS: Array<{ kind: DiagramKind; keywords: string[]; label: strin
   { kind: "funnel", keywords: ["퍼널", "funnel", "전환율"], label: "전환 퍼널" },
   { kind: "swimlane", keywords: ["스윔레인", "swimlane", "협업 프로세스"], label: "부서 간 스윔레인" },
   { kind: "kpi-dashboard", keywords: ["kpi", "스코어카드", "대시보드", "dashboard"], label: "경영진 KPI 스코어카드" },
+  { kind: "comparison-table", keywords: ["비교표", "경쟁 비교", "comparison"], label: "경쟁·대안 비교표" },
+  { kind: "risk-heatmap", keywords: ["리스크", "히트맵", "위험 매트릭스", "risk"], label: "리스크 히트맵" },
+  { kind: "pyramid-hierarchy", keywords: ["피라미드", "계층", "pyramid"], label: "전략 피라미드" },
+  { kind: "venn-synergy", keywords: ["벤다이어그램", "시너지", "교집합", "venn"], label: "시너지 벤다이어그램" },
 ];
 
 /**

@@ -1,0 +1,169 @@
+{
+  "version": "1.0",
+  "title": "diagram-design · Living Architecture",
+  "theme": "consulting-kr",
+  "master": {
+    "companyName": "DIAGRAM-DESIGN",
+    "confidentiality": "INTERNAL",
+    "pptxFontFace": "Malgun Gothic",
+    "footerRightPrefix": "LIVING ARCH"
+  },
+  "slides": [
+    {
+      "id": "living-arch-diagram-design",
+      "format": "slide-16x9",
+      "chrome": {
+        "kicker": "LIVING ARCHITECTURE · DIAGRAM-DESIGN (main)",
+        "badge": "AUTO-GENERATED FROM REPO",
+        "actionTitle": "diagram-design 리포지토리의 7개 모듈과 9개 의존성 경로를 코드베이스에서 자동 추출",
+        "highlightPhrase": "7개 모듈과 9개 의존성 경로",
+        "takeaways": [
+          {
+            "lead": "단일 소스 동기화:",
+            "text": "package.json 워크스페이스 의존성 그래프에서 자동 컴파일되어 문서와 코드 간 괴리 제거."
+          },
+          {
+            "lead": "PR 변경 추적:",
+            "text": "신규 모듈·의존성 추가 시 GitHub Actions가 Diff 리포트와 QA 점수를 자동 검증."
+          }
+        ],
+        "source": "GitOps Repo Scanner (diagram-design)",
+        "note": "자동 생성 IR — 수동 좌표 조정(layoutOverrides)은 재생성 시에도 보존 가능",
+        "pageNumber": "01"
+      },
+      "kind": "architecture",
+      "data": {
+        "zones": [
+          {
+            "id": "zone-apps",
+            "label": "Apps & Interfaces",
+            "colStart": 0,
+            "colEnd": 0,
+            "rowStart": 0,
+            "rowEnd": 2
+          },
+          {
+            "id": "zone-core",
+            "label": "Core Platform Layers",
+            "colStart": 1,
+            "colEnd": 3,
+            "rowStart": 0,
+            "rowEnd": 2
+          }
+        ],
+        "nodes": [
+          {
+            "id": "api",
+            "name": "api",
+            "sublabel": "apps/api",
+            "tag": "APP",
+            "kind": "input",
+            "col": 0,
+            "row": 0
+          },
+          {
+            "id": "studio",
+            "name": "studio",
+            "sublabel": "apps/studio",
+            "tag": "APP",
+            "kind": "input",
+            "col": 0,
+            "row": 1
+          },
+          {
+            "id": "mcp-server",
+            "name": "mcp-server",
+            "sublabel": "packages/mcp-server",
+            "tag": "SERVICE",
+            "kind": "input",
+            "col": 0,
+            "row": 2
+          },
+          {
+            "id": "exporter",
+            "name": "exporter",
+            "sublabel": "packages/exporter",
+            "tag": "PACKAGE",
+            "kind": "focal",
+            "col": 1,
+            "row": 0
+          },
+          {
+            "id": "qa",
+            "name": "qa",
+            "sublabel": "packages/qa",
+            "tag": "PACKAGE",
+            "kind": "backend",
+            "col": 1,
+            "row": 1
+          },
+          {
+            "id": "layout",
+            "name": "layout",
+            "sublabel": "packages/layout",
+            "tag": "PACKAGE",
+            "kind": "focal",
+            "col": 2,
+            "row": 0
+          },
+          {
+            "id": "ir",
+            "name": "ir",
+            "sublabel": "packages/ir",
+            "tag": "PACKAGE",
+            "kind": "store",
+            "col": 3,
+            "row": 0
+          }
+        ],
+        "edges": [
+          {
+            "from": "api",
+            "to": "exporter",
+            "style": "accent"
+          },
+          {
+            "from": "api",
+            "to": "qa",
+            "style": "accent"
+          },
+          {
+            "from": "studio",
+            "to": "exporter",
+            "style": "accent"
+          },
+          {
+            "from": "studio",
+            "to": "qa",
+            "style": "accent"
+          },
+          {
+            "from": "exporter",
+            "to": "layout",
+            "style": "default"
+          },
+          {
+            "from": "layout",
+            "to": "ir",
+            "style": "default"
+          },
+          {
+            "from": "mcp-server",
+            "to": "exporter",
+            "style": "default"
+          },
+          {
+            "from": "mcp-server",
+            "to": "qa",
+            "style": "default"
+          },
+          {
+            "from": "qa",
+            "to": "layout",
+            "style": "default"
+          }
+        ]
+      }
+    }
+  ]
+}

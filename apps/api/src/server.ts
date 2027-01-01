@@ -11,23 +11,29 @@ import {
   ENTERPRISE_17_SAMPLE_DECK,
   EXTENDED_13_SAMPLE_DECK,
   extractThemeFromPotxBytes,
+  generateDeckWithGeminiFallback,
+  MASTER_21_SAMPLE_DECK,
   parseOoxmlThemeXml,
   PatchOpSchema,
   planSmartPatch,
   resolveTheme,
   THEME_LIST,
+  ThemeIdSchema,
 } from "@diagram-design/ir";
 import { renderSlideSvg } from "@diagram-design/layout";
 import {
+  autoFixDeck,
   extractBrandKitFromCss,
   extractBrandKitFromTokensJson,
   validateDeck,
 } from "@diagram-design/qa";
 import {
+  buildArchitectureFromManifests,
   diffDeckIr,
   exportDeckHtml,
   exportDeckToFigmaHandoff,
   exportDeckToPptxBytes,
+  type RepoPackageManifest,
 } from "@diagram-design/exporter";
 import { z } from "zod";
 
@@ -67,7 +73,7 @@ export function createApiServer(): http.Server {
 
     try {
       if (method === "GET" && url.pathname === "/api/health") {
-        sendJson(res, 200, { ok: true, service: "diagram-design-api", version: "3.0.0-alpha.3" });
+        sendJson(res, 200, { ok: true, service: "diagram-design-api", version: "3.0.0-alpha.4" });
         return;
       }
 
@@ -96,6 +102,11 @@ export function createApiServer(): http.Server {
         return;
       }
 
+      if (method === "GET" && url.pathname === "/api/sample-deck-21") {
+        sendJson(res, 200, MASTER_21_SAMPLE_DECK);
+        return;
+      }
+
       if (method === "POST" && url.pathname === "/api/render") {
         const body = await readJsonBody(req);
         const deck = DeckIRSchema.parse(body);
@@ -116,6 +127,37 @@ export function createApiServer(): http.Server {
         const body = await readJsonBody(req);
         const deck = DeckIRSchema.parse(body);
         sendJson(res, 200, validateDeck(deck));
+        return;
+      }
+
+      if (method === "POST" && url.pathname === "/api/qa/autofix") {
+        const body = await readJsonBody(req);
+        const deck = DeckIRSchema.parse(body);
+        sendJson(res, 200, autoFixDeck(deck));
+        return;
+      }
+
+      if (method === "POST" && url.pathname === "/api/storyline") {
+        const body = (await readJsonBody(req)) as {
+          brief: string;
+          theme?: string;
+          companyName?: string;
+          maxSlides?: number;
+        };
+        const brief = z.string().min(1).parse(body.brief);
+        const theme = body.theme ? ThemeIdSchema.parse(body.theme) : undefined;
+        const result = await generateDeckWithGeminiFallback(brief, {
+          theme,
+          companyName: body.companyName,
+          maxSlides: body.maxSlides,
+          geminiApiKey: process.env.GEMINI_API_KEY,
+        });
+        const repaired = autoFixDeck(result.deck);
+        sendJson(res, 200, {
+          ...result,
+          deck: repaired.deck,
+          qa: repaired.afterQa,
+        });
         return;
       }
 
@@ -218,10 +260,30 @@ export function createApiServer(): http.Server {
         return;
       }
 
+      if (method === "POST" && url.pathname === "/api/gitops/repo-to-ir") {
+        const body = (await readJsonBody(req)) as {
+          repoName: string;
+          branch?: string;
+          packages: RepoPackageManifest[];
+        };
+        const repoName = z.string().min(1).parse(body.repoName);
+        if (!Array.isArray(body.packages) || body.packages.length === 0) {
+          throw new Error("packages array is required");
+        }
+        const built = buildArchitectureFromManifests({
+          repoName,
+          branch: body.branch,
+          packages: body.packages,
+        });
+        sendJson(res, 200, { ...built, qa: validateDeck(built.deck) });
+        return;
+      }
+
       if (method === "POST" && url.pathname === "/api/export/pptx") {
         const body = await readJsonBody(req);
         const deck = DeckIRSchema.parse(body);
-        const bytes = await exportDeckToPptxBytes(deck);
+        const nativeCharts = url.searchParams.get("nativeCharts") === "true";
+        const bytes = await exportDeckToPptxBytes(deck, { nativeCharts });
         setCors(res);
         res.statusCode = 200;
         res.setHeader(

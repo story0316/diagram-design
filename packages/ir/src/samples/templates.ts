@@ -11,7 +11,11 @@ const EXTRA_TEMPLATES: Record<
   | "timeline"
   | "funnel"
   | "swimlane"
-  | "kpi-dashboard",
+  | "kpi-dashboard"
+  | "comparison-table"
+  | "risk-heatmap"
+  | "pyramid-hierarchy"
+  | "venn-synergy",
   SlideSpec
 > = {
   flowchart: {
@@ -491,6 +495,246 @@ const EXTRA_TEMPLATES: Record<
       },
     },
   },
+  "comparison-table": {
+    id: "slide-18-comparison-table",
+    format: "slide-16x9",
+    kind: "comparison-table",
+    chrome: {
+      kicker: "18 · 플랫폼 도입 대안 비교 | 사내 구축 vs 하이브리드 AI 플랫폼 vs 외산 SaaS",
+      badge: "COMPETITIVE COMPARISON",
+      actionTitle:
+        "하이브리드 DX 플랫폼(추천)은 보안 통제·편집 가능 PPTX·Brand Lock을 모두 충족하면서 외산 SaaS 대비 TCO를 38% 절감",
+      highlightPhrase: "외산 SaaS 대비 TCO를 38% 절감",
+      takeaways: [
+        { lead: "보안·데이터 주권:", text: "사내 VPC 내 추론 및 감사로그 완전 통제로 대외비·개인정보 유출 원천 차단." },
+        { lead: "네이티브 PPTX 호환:", text: "단순 이미지 캡처가 아닌 편집 가능 OOXML 도형·차트를 즉시 출력해 실무 재작업 제거." },
+        { lead: "구축 속도 균형:", text: "완전 자체 개발(14개월) 대비 3개월 내 조기 오픈 가능해 1차년도 ROI 극대화." },
+      ],
+      source: "IT아키텍처팀 · 구매팀 솔루션 RFP 비교표(2026.12)",
+      note: "● 완전 지원 · ◐ 부분 지원 · ✕ 미지원",
+      pageNumber: "18",
+    },
+    data: {
+      columns: [
+        { id: "c1", name: "전면 자체 개발", sublabel: "In-House · 14개월" },
+        { id: "c2", name: "하이브리드 DX 플랫폼", sublabel: "권고안 · 3개월", recommended: true },
+        { id: "c3", name: "글로벌 범용 SaaS", sublabel: "외산 구독 · 즉시" },
+      ],
+      rows: [
+        {
+          feature: "한국어 컨설팅 도식 · 4px 정밀 레이아웃",
+          cells: [
+            { status: "partial", text: "직접 구현 필요" },
+            { status: "full", text: "21종 내장 · QA 100%" },
+            { status: "none", text: "영문 중심 · 줄바꿈 깨짐" },
+          ],
+        },
+        {
+          feature: "편집 가능 네이티브 PPTX · Native 차트",
+          cells: [
+            { status: "partial", text: "고비용 개발" },
+            { status: "full", text: "OOXML 도형·차트 지원" },
+            { status: "partial", text: "래스터 PNG 삽입 위주" },
+          ],
+        },
+        {
+          feature: "사내 VPC 배포 · Brand Lock 거버넌스",
+          cells: [
+            { status: "full", text: "완전 통제" },
+            { status: "full", text: "VPC + Brand Lock 내장" },
+            { status: "none", text: "퍼블릭 클라우드 전용" },
+          ],
+        },
+        {
+          feature: "AI 에이전트 MCP · GitOps CI 연동",
+          cells: [
+            { status: "none", text: "별도 어댑터 개발" },
+            { status: "full", text: "14종 MCP + PR 봇 기본" },
+            { status: "partial", text: "제한적 웹훅만 제공" },
+          ],
+        },
+        {
+          feature: "3년 총소유비용 (TCO · 500명 기준)",
+          cells: [
+            { status: "text", text: "24.5억 원" },
+            { status: "full", text: "11.2억 원 (최적)" },
+            { status: "text", text: "18.1억 원 (구독 증가)" },
+          ],
+        },
+      ],
+      summaryNote: "하이브리드 DX 플랫폼 채택 시 보안·품질·비용 3대 축 모두 1순위 — 즉시 파일럿 착수 권고",
+    },
+  },
+  "risk-heatmap": {
+    id: "slide-19-risk-heatmap",
+    format: "slide-16x9",
+    kind: "risk-heatmap",
+    chrome: {
+      kicker: "19 · 리스크 거버넌스 | 전사 DX 추진 핵심 리스크 매트릭스 및 완화 대책",
+      badge: "ENTERPRISE RISK HEATMAP",
+      actionTitle:
+        "고위험 2대 리스크(데이터 유출 R1 · 현업 채택 지연 R2)에 선제 통제를 배치해 전체 잔여 리스크를 중·하 수준으로 억제",
+      highlightPhrase: "고위험 2대 리스크(데이터 유출 R1 · 현업 채택 지연 R2)",
+      takeaways: [
+        { lead: "기술적 선제 차단:", text: "PII 자동 마스킹 프록시와 VPC 격리로 생성형 AI 외부 유출 가능성을 원천 봉쇄." },
+        { lead: "변화관리 내재화:", text: "현업 챔피언(CoE) 30명 지정과 인센티브 KPI 연계로 도입 초기 저항 해소." },
+        { lead: "상시 모니터링:", text: "월간 경영위원회에서 5대 리스크 지표와 완화 진척률을 자동 리포팅." },
+      ],
+      source: "전사 리스크관리위원회 · 정보보안팀(2026.12)",
+      note: "우상단 적색 영역은 착수 전 필수 통제(Blocker) 적용 대상",
+      pageNumber: "19",
+    },
+    data: {
+      xAxisLabel: "재무 · 사업 영향도 (Impact)",
+      yAxisLabel: "발생 가능성 (Likelihood)",
+      levels: ["낮음 (Low)", "중간 (Med)", "높음 (High)"],
+      risks: [
+        {
+          id: "r1",
+          code: "R1",
+          title: "민감·대외비 데이터 외부 유출",
+          mitigation: "VPC 프라이빗 엔드포인트 + PII 마스킹 + 감사로그",
+          impact: 3,
+          likelihood: 3,
+          focal: true,
+        },
+        {
+          id: "r2",
+          code: "R2",
+          title: "현업 부서 AI 도구 채택 지연",
+          mitigation: "본부별 AI 챔피언 30명 배치 + 실무 워크숍 의무화",
+          impact: 3,
+          likelihood: 2,
+          focal: true,
+        },
+        {
+          id: "r3",
+          code: "R3",
+          title: "레거시 ERP/MES 데이터 품질 결함",
+          mitigation: "적재 전 자동 스키마·결측치 검증 파이프라인 적용",
+          impact: 2,
+          likelihood: 3,
+        },
+        {
+          id: "r4",
+          code: "R4",
+          title: "LLM API 비용 예상 초과",
+          mitigation: "경량 모델 라우팅 + 부서별 토큰 쿼터 알람 설정",
+          impact: 2,
+          likelihood: 2,
+        },
+        {
+          id: "r5",
+          code: "R5",
+          title: "브랜드 가이드라인 이탈 보고서 확산",
+          mitigation: "전사 Brand Lock 활성화 + CI 자동 QA 게이트 적용",
+          impact: 1,
+          likelihood: 2,
+        },
+      ],
+    },
+  },
+  "pyramid-hierarchy": {
+    id: "slide-20-pyramid-hierarchy",
+    format: "slide-16x9",
+    kind: "pyramid-hierarchy",
+    chrome: {
+      kicker: "20 · 전략 체계도 | AI-Native 엔터프라이즈 4계층 가치 피라미드",
+      badge: "STRATEGIC PYRAMID",
+      actionTitle:
+        "단단한 데이터·보안 기반(L4) 위에 자동화 플랫폼(L3)과 킬러 AI 앱(L2)을 적층해, 최종 영업이익 10.6%(L1) 달성",
+      highlightPhrase: "최종 영업이익 10.6%(L1) 달성",
+      takeaways: [
+        { lead: "하향식 목표 정렬:", text: "최상단 기업 비전과 재무 목표가 하위 플랫폼·인프라 KPI까지 단일 축으로 연결." },
+        { lead: "기반 선행 투자:", text: "L4 데이터 표준화·보안 거버넌스 없이는 L2 AI 앱의 전사 확산이 불가능." },
+        { lead: "계층별 오너십:", text: "L1(경영진) · L2(사업본부) · L3(DX CoE) · L4(IT/보안) 명확한 책임 분담." },
+      ],
+      source: "전략기획실 중장기 마스터플랜(2026.12)",
+      note: "상단으로 갈수록 사업 가치(Outcome), 하단으로 갈수록 기술 기반(Foundation)",
+      pageNumber: "20",
+    },
+    data: {
+      tiers: [
+        {
+          id: "t1",
+          levelTag: "L1 · VISION",
+          title: "글로벌 Top-Tier AI 제조기업",
+          subtitle: "영업이익률 10.6% · 업계 선도 생산성 달성",
+          kpi: "영업이익 +440억",
+          focal: true,
+        },
+        {
+          id: "t2",
+          levelTag: "L2 · VALUE APPS",
+          title: "현업 킬러 AI 애플리케이션",
+          subtitle: "설비 예지보전 · 영업 RFP 자동화 · 경영진 코파일럿",
+          kpi: "WAU 80% · ROI 18개월",
+          focal: true,
+        },
+        {
+          id: "t3",
+          levelTag: "L3 · PLATFORM",
+          title: "통합 AI · 데이터 플랫폼",
+          subtitle: "레이크하우스 · RAG 벡터 허브 · MLOps · MCP 에이전트",
+          kpi: "응답 SLA < 1.5초",
+        },
+        {
+          id: "t4",
+          levelTag: "L4 · FOUNDATION",
+          title: "거버넌스 · 보안 · 인재 기반",
+          subtitle: "제로트러스트 VPC · Brand Lock · 전사 AI CoE 체계",
+          kpi: "보안 준수 99.5%",
+        },
+      ],
+    },
+  },
+  "venn-synergy": {
+    id: "slide-21-venn-synergy",
+    format: "slide-16x9",
+    kind: "venn-synergy",
+    chrome: {
+      kicker: "21 · 핵심 경쟁력 융합 | 3대 역량 교집합 기반 차세대 DX 시너지 모델",
+      badge: "SYNERGY VENN MODEL",
+      actionTitle:
+        "도메인 현장 노하우·통합 데이터 자산·생성형 AI 자동화의 3중 교집합에서 모방 불가능한 초격차 경쟁력 창출",
+      highlightPhrase: "3중 교집합에서 모방 불가능한 초격차 경쟁력 창출",
+      takeaways: [
+        { lead: "단일 기술의 한계:", text: "범용 AI 모델만 도입하면 경쟁사도 즉시 복제 가능해 지속 우위가 불가." },
+        { lead: "독점 데이터 결합:", text: "20년 축적 제조 설비·영업 수주 데이터를 표준 SSOT로 정제해 AI 정확도 차별화." },
+        { lead: "실행 시너지:", text: "3대 역량이 결합된 지점에서 의사결정 속도 3배 향상 및 신규 B2B 서비스 확장." },
+      ],
+      source: "DX 전략팀 핵심역량 분석(2026.12)",
+      note: "중앙 교집합이 전사 최우선 투자 영역(Core Strategic Sweet Spot)",
+      pageNumber: "21",
+    },
+    data: {
+      centerTitle: "초격차 DX 시너지",
+      centerSubtitle: "AI-NATIVE MOAT",
+      circles: [
+        {
+          id: "v1",
+          title: "제조·영업 도메인 역량",
+          subtitle: "20년 현장 노하우",
+          bullets: ["설비 고장 패턴·공정 숙련 지식", "글로벌 고객사 B2B 제안·원가 역량"],
+        },
+        {
+          id: "v2",
+          title: "전사 SSOT 데이터 자산",
+          subtitle: "실시간 정제 허브",
+          bullets: ["ERP·MES·CRM 100% 표준 스키마 연동", "피드백 환류(Write-back) 복리 데이터"],
+          focal: true,
+        },
+        {
+          id: "v3",
+          title: "생성형 AI · 에이전트",
+          subtitle: "자율 실행·자동화",
+          bullets: ["RAG 근거 기반 제안서·보고서 자동 생성", "Brand Lock · QA 게이트 무결성 보장"],
+          focal: true,
+        },
+      ],
+      outcomeBanner: "3대 역량 융합 목표: 의사결정 리드타임 -70% · 연간 순효익 +282억 원 실현",
+    },
+  },
 };
 
 export function createTemplateSlide(kind: DiagramKind, id?: string): SlideSpec {
@@ -535,5 +779,17 @@ export const ENTERPRISE_17_SAMPLE_DECK: DeckIR = {
     EXTRA_TEMPLATES.funnel,
     EXTRA_TEMPLATES.swimlane,
     EXTRA_TEMPLATES["kpi-dashboard"],
+  ],
+};
+
+export const MASTER_21_SAMPLE_DECK: DeckIR = {
+  ...ENTERPRISE_17_SAMPLE_DECK,
+  title: "마스터 엔터프라이즈 전략 덱 (21종 전 유형 · AI Storyline · Native Chart)",
+  slides: [
+    ...ENTERPRISE_17_SAMPLE_DECK.slides,
+    EXTRA_TEMPLATES["comparison-table"],
+    EXTRA_TEMPLATES["risk-heatmap"],
+    EXTRA_TEMPLATES["pyramid-hierarchy"],
+    EXTRA_TEMPLATES["venn-synergy"],
   ],
 };
