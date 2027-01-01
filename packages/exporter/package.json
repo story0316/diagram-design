@@ -24,6 +24,14 @@
     "./figma": {
       "types": "./dist/figma.d.ts",
       "import": "./dist/figma.js"
+    },
+    "./living-arch": {
+      "types": "./dist/living-arch.d.ts",
+      "import": "./dist/living-arch.js"
+    },
+    "./repo-arch": {
+      "types": "./dist/repo-arch.d.ts",
+      "import": "./dist/repo-arch.js"
     }
   },
   "scripts": {
