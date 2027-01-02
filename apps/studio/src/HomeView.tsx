@@ -23,18 +23,19 @@ interface HomeViewProps {
 }
 
 const HERO_SHOWCASE_KINDS: ReadonlyArray<{ kind: DiagramKind; label: string }> = [
+  { kind: "ge-mckinsey-9box", label: "GE 9-Box" },
+  { kind: "swot-matrix", label: "SWOT & TOWS" },
+  { kind: "bcg-growth-share", label: "BCG 매트릭스" },
+  { kind: "business-model-canvas", label: "BMC 9블록" },
   { kind: "roadmap-waterfall", label: "수익 브리지" },
   { kind: "architecture", label: "시스템 구조도" },
-  { kind: "kpi-dashboard", label: "KPI 대시보드" },
-  { kind: "comparison-table", label: "대안 비교표" },
-  { kind: "risk-heatmap", label: "리스크 매트릭스" },
 ];
 
 const PLATFORM_PILLARS = [
   {
     step: "01",
     title: "기획안에서 초안까지",
-    desc: "핵심 문장만 입력하면 21종 표준 도식 중 최적의 구성을 골라 임원 보고서 초안을 자동 생성합니다.",
+    desc: `핵심 문장만 입력하면 ${DIAGRAM_KINDS.length}종 경영전략·아키텍처 도식 중 최적의 구성을 골라 임원 보고서를 자동 생성합니다.`,
   },
   {
     step: "02",
@@ -53,8 +54,8 @@ const PLATFORM_PILLARS = [
   },
   {
     step: "05",
-    title: "코드베이스 연동 · 자동화",
-    desc: "리포지토리 구조에서 아키텍처를 자동 갱신하고, AI 에이전트(MCP)·REST API로 워크플로를 연결합니다.",
+    title: "프레임워크 확장 루프",
+    desc: "SWOT·9-Box·BCG·Porter 5 Forces·BMC·BSC 등 MBA 전략 프레임워크를 자동 QA 게이트로 지속 확장합니다.",
   },
 ];
 
@@ -68,7 +69,7 @@ export function HomeView({
   onLoadPresetDeck,
   onEditKindInStudio,
 }: HomeViewProps): React.ReactElement {
-  const [heroKind, setHeroKind] = useState<DiagramKind>("roadmap-waterfall");
+  const [heroKind, setHeroKind] = useState<DiagramKind>("ge-mckinsey-9box");
 
   const heroSlide = useMemo(() => createTemplateSlide(heroKind), [heroKind]);
   const heroSvg = useMemo(() => renderSlideSvg(heroSlide, tokens).svg, [heroSlide, tokens]);
@@ -92,7 +93,7 @@ export function HomeView({
         <div className="hero-grid">
           <div className="hero-copy">
             <p className="hero-eyebrow" style={{ color: tokens.accent }}>
-              DIAGRAM DESIGN PLATFORM
+              DIAGRAM DESIGN PLATFORM · {DIAGRAM_KINDS.length} FRAMEWORKS
             </p>
             <h1 className="hero-title" style={{ color: tokens.navy }}>
               임원 보고서와 아키텍처를
@@ -100,8 +101,8 @@ export function HomeView({
               한 번의 설계로 PPTX까지
             </h1>
             <p className="hero-desc">
-              21종의 전략·아키텍처·데이터 도식을 4px 정밀 그리드와 자동 품질 검수로 완성합니다.
-              스튜디오에서 직접 다듬고, 깨짐 없는 편집 가능 PowerPoint와 Figma로 바로 내보내세요.
+              {DIAGRAM_KINDS.length}종의 MBA 경영전략(SWOT · 9-Box · BCG · Porter · BMC)과 아키텍처·데이터
+              도식을 4px 정밀 그리드와 자동 품질 검수로 완성해 편집 가능 PowerPoint로 내보내세요.
             </p>
 
             <div className="hero-actions">

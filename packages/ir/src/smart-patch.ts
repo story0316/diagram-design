@@ -29,6 +29,18 @@ const KIND_KEYWORDS: Array<{ kind: DiagramKind; keywords: string[]; label: strin
   { kind: "risk-heatmap", keywords: ["리스크", "히트맵", "위험 매트릭스", "risk"], label: "리스크 히트맵" },
   { kind: "pyramid-hierarchy", keywords: ["피라미드", "계층", "pyramid"], label: "전략 피라미드" },
   { kind: "venn-synergy", keywords: ["벤다이어그램", "시너지", "교집합", "venn"], label: "시너지 벤다이어그램" },
+  { kind: "swot-matrix", keywords: ["swot", "tows", "스왓", "강점 약점"], label: "SWOT & TOWS 전략" },
+  { kind: "ge-mckinsey-9box", keywords: ["9box", "9-box", "9 matrix", "9매트릭스", "ge-mckinsey", "나인박스"], label: "GE-McKinsey 9-Box" },
+  { kind: "porter-five-forces", keywords: ["porter", "5 forces", "5포스", "파이브 포스", "산업구조"], label: "Porter 5 Forces" },
+  { kind: "ansoff-matrix", keywords: ["ansoff", "앤소프", "안소프", "성장 매트릭스"], label: "Ansoff 성장 전략" },
+  { kind: "bcg-growth-share", keywords: ["bcg", "캐시카우", "스타", "성장 점유율"], label: "BCG 성장-점유율 매트릭스" },
+  { kind: "mckinsey-7s", keywords: ["7s", "맥킨지 7s", "mckinsey 7s", "조직정렬"], label: "McKinsey 7S" },
+  { kind: "pestel-analysis", keywords: ["pestel", "pest", "페스텔", "거시환경"], label: "PESTEL 거시환경 분석" },
+  { kind: "business-model-canvas", keywords: ["bmc", "비즈니스 모델", "business model", "9블록"], label: "비즈니스 모델 캔버스" },
+  { kind: "balanced-scorecard", keywords: ["bsc", "균형성과표", "balanced scorecard", "전략지도"], label: "Balanced Scorecard (BSC)" },
+  { kind: "errc-grid", keywords: ["errc", "블루오션", "blue ocean", "제거 감소"], label: "블루오션 ERRC 그리드" },
+  { kind: "raci-matrix", keywords: ["raci", "책임표", "역할 분담"], label: "RACI 역할 책임표" },
+  { kind: "customer-journey", keywords: ["고객 여정", "customer journey", "cx", "여정 지도"], label: "고객 여정 지도" },
 ];
 
 /**

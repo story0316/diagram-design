@@ -35,6 +35,20 @@ import {
   renderRiskHeatmapPptx,
   renderVennSynergyPptx,
 } from "./pptx-phase4.js";
+import {
+  renderAnsoffMatrixPptx,
+  renderBalancedScorecardPptx,
+  renderBcgGrowthSharePptx,
+  renderBusinessModelCanvasPptx,
+  renderCustomerJourneyPptx,
+  renderErrcGridPptx,
+  renderGeMcKinsey9BoxPptx,
+  renderMcKinsey7SPptx,
+  renderPestelAnalysisPptx,
+  renderPorterFiveForcesPptx,
+  renderRaciMatrixPptx,
+  renderSwotMatrixPptx,
+} from "./pptx-consulting-frames.js";
 
 type PptxInstance = InstanceType<typeof PptxGenJSModule>;
 type PptxSlide = ReturnType<PptxInstance["addSlide"]>;
@@ -969,6 +983,42 @@ export function buildPptxPresentation(
         break;
       case "venn-synergy":
         renderVennSynergyPptx(slide, spec.data, tokens, helpers);
+        break;
+      case "swot-matrix":
+        renderSwotMatrixPptx(slide, spec.data, tokens, helpers);
+        break;
+      case "ge-mckinsey-9box":
+        renderGeMcKinsey9BoxPptx(slide, spec.data, tokens, helpers);
+        break;
+      case "porter-five-forces":
+        renderPorterFiveForcesPptx(slide, spec.data, tokens, helpers);
+        break;
+      case "ansoff-matrix":
+        renderAnsoffMatrixPptx(slide, spec.data, tokens, helpers);
+        break;
+      case "bcg-growth-share":
+        renderBcgGrowthSharePptx(slide, spec.data, tokens, helpers);
+        break;
+      case "mckinsey-7s":
+        renderMcKinsey7SPptx(slide, spec.data, tokens, helpers);
+        break;
+      case "pestel-analysis":
+        renderPestelAnalysisPptx(slide, spec.data, tokens, helpers);
+        break;
+      case "business-model-canvas":
+        renderBusinessModelCanvasPptx(slide, spec.data, tokens, helpers);
+        break;
+      case "balanced-scorecard":
+        renderBalancedScorecardPptx(slide, spec.data, tokens, helpers);
+        break;
+      case "errc-grid":
+        renderErrcGridPptx(slide, spec.data, tokens, helpers);
+        break;
+      case "raci-matrix":
+        renderRaciMatrixPptx(slide, spec.data, tokens, helpers);
+        break;
+      case "customer-journey":
+        renderCustomerJourneyPptx(slide, spec.data, tokens, helpers);
         break;
     }
   });

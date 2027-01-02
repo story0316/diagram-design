@@ -11,6 +11,7 @@
     "studio": "pnpm --filter @diagram-design/studio dev",
     "api": "pnpm --filter @diagram-design/api start",
     "mcp": "pnpm --filter @diagram-design/mcp-server start",
+    "verify:frameworks": "pnpm tsx scripts/framework-loop-check.ts",
     "lint:skin": "python3 scripts/lint-skin.py --all --baseline"
   },
   "devDependencies": {

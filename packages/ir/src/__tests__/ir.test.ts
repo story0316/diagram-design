@@ -37,7 +37,7 @@ describe("@diagram-design/ir", () => {
     expect(parsed17.slides).toHaveLength(17);
 
     const parsed21 = DeckIRSchema.parse(MASTER_21_SAMPLE_DECK);
-    expect(DIAGRAM_KINDS).toHaveLength(21);
+    expect(DIAGRAM_KINDS).toHaveLength(33);
     expect(parsed21.slides).toHaveLength(21);
     expect(new Set(parsed21.slides.map((s) => s.kind)).size).toBe(21);
   });
