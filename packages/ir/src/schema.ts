@@ -1,5 +1,21 @@
 import { z } from "zod";
 import { BrandTokensSchema, ThemeIdSchema } from "./themes.js";
+import {
+  AnsoffMatrixDataSchema,
+  BalancedScorecardDataSchema,
+  BcgGrowthShareDataSchema,
+  BusinessModelCanvasDataSchema,
+  CustomerJourneyDataSchema,
+  ErrcGridDataSchema,
+  GeMcKinsey9BoxDataSchema,
+  McKinsey7SDataSchema,
+  PestelAnalysisDataSchema,
+  PorterFiveForcesDataSchema,
+  RaciMatrixDataSchema,
+  SwotMatrixDataSchema,
+} from "./schema-consulting-frames.js";
+
+export * from "./schema-consulting-frames.js";
 
 export const SlideChromeSchema = z.object({
   kicker: z.string().min(1),
@@ -766,6 +782,54 @@ export const SlideSpecSchema = z.discriminatedUnion("kind", [
     kind: z.literal("venn-synergy"),
     data: VennSynergyDataSchema,
   }),
+  SlideBaseSchema.extend({
+    kind: z.literal("swot-matrix"),
+    data: SwotMatrixDataSchema,
+  }),
+  SlideBaseSchema.extend({
+    kind: z.literal("ge-mckinsey-9box"),
+    data: GeMcKinsey9BoxDataSchema,
+  }),
+  SlideBaseSchema.extend({
+    kind: z.literal("porter-five-forces"),
+    data: PorterFiveForcesDataSchema,
+  }),
+  SlideBaseSchema.extend({
+    kind: z.literal("ansoff-matrix"),
+    data: AnsoffMatrixDataSchema,
+  }),
+  SlideBaseSchema.extend({
+    kind: z.literal("bcg-growth-share"),
+    data: BcgGrowthShareDataSchema,
+  }),
+  SlideBaseSchema.extend({
+    kind: z.literal("mckinsey-7s"),
+    data: McKinsey7SDataSchema,
+  }),
+  SlideBaseSchema.extend({
+    kind: z.literal("pestel-analysis"),
+    data: PestelAnalysisDataSchema,
+  }),
+  SlideBaseSchema.extend({
+    kind: z.literal("business-model-canvas"),
+    data: BusinessModelCanvasDataSchema,
+  }),
+  SlideBaseSchema.extend({
+    kind: z.literal("balanced-scorecard"),
+    data: BalancedScorecardDataSchema,
+  }),
+  SlideBaseSchema.extend({
+    kind: z.literal("errc-grid"),
+    data: ErrcGridDataSchema,
+  }),
+  SlideBaseSchema.extend({
+    kind: z.literal("raci-matrix"),
+    data: RaciMatrixDataSchema,
+  }),
+  SlideBaseSchema.extend({
+    kind: z.literal("customer-journey"),
+    data: CustomerJourneyDataSchema,
+  }),
 ]);
 
 export type SlideSpec = z.infer<typeof SlideSpecSchema>;
@@ -798,6 +862,18 @@ export const DIAGRAM_KINDS: ReadonlyArray<{
   { kind: "risk-heatmap", label: "리스크 히트맵 (3×3)", description: "발생가능성×영향도 리스크·대응안", category: "consulting" },
   { kind: "pyramid-hierarchy", label: "전략 피라미드", description: "비전·전략·실행·기반 계층 구조", category: "consulting" },
   { kind: "venn-synergy", label: "시너지 벤다이어그램", description: "핵심 역량 교집합·융합 가치 도식", category: "consulting" },
+  { kind: "swot-matrix", label: "SWOT & TOWS 분석", description: "강점·약점·기회·위협 및 교차 대응전략", category: "consulting" },
+  { kind: "ge-mckinsey-9box", label: "GE-McKinsey 9-Box", description: "시장매력도×사업경쟁력 3×3 포트폴리오", category: "consulting" },
+  { kind: "porter-five-forces", label: "Porter 5 Forces", description: "산업 경쟁강도·진입·대체·교섭력 구조", category: "consulting" },
+  { kind: "ansoff-matrix", label: "Ansoff 성장 매트릭스", description: "시장침투·제품개발·시장개척·다각화", category: "consulting" },
+  { kind: "bcg-growth-share", label: "BCG 성장-점유율 매트릭스", description: "Star·Cash Cow·Question Mark·Dog", category: "consulting" },
+  { kind: "mckinsey-7s", label: "McKinsey 7S 조직정렬", description: "공유가치 중심 Hard S·Soft S 연계 진단", category: "consulting" },
+  { kind: "pestel-analysis", label: "PESTEL 거시환경 분석", description: "정치·경제·사회·기술·환경·법률 6대 동인", category: "consulting" },
+  { kind: "business-model-canvas", label: "비즈니스 모델 캔버스 (BMC)", description: "Osterwalder 9블록 사업모델 설계도", category: "consulting" },
+  { kind: "balanced-scorecard", label: "Balanced Scorecard (BSC)", description: "재무·고객·프로세스·학습 4대 관점 전략지도", category: "consulting" },
+  { kind: "errc-grid", label: "블루오션 ERRC 그리드", description: "제거·감소·증가·창조 4액션 가치혁신", category: "consulting" },
+  { kind: "raci-matrix", label: "RACI 역할 책임표", description: "산출물별 실행(R)·책임(A)·협의(C)·공유(I)", category: "consulting" },
+  { kind: "customer-journey", label: "고객 여정 지도 (CJM)", description: "단계별 접점·감정곡선·페인포인트·기회", category: "consulting" },
 ];
 
 export const DeckIRSchema = z.object({

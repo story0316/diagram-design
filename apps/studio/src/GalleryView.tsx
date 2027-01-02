@@ -16,7 +16,7 @@ interface GalleryViewProps {
 type CategoryFilter = "all" | "consulting" | "architecture" | "data";
 
 const CATEGORY_LABELS: Record<CategoryFilter, string> = {
-  all: "전체 (21)",
+  all: `전체 (${DIAGRAM_KINDS.length})`,
   consulting: "컨설팅 · 전략",
   architecture: "아키텍처 · 프로세스",
   data: "데이터 · KPI",
@@ -66,8 +66,8 @@ export function GalleryView({
     <div className="portal-page" data-testid="view-gallery">
       <header className="portal-subhero">
         <div>
-          <p className="section-kicker">TEMPLATE GALLERY</p>
-          <h1 className="subhero-title">21종 컨설팅 · 아키텍처 템플릿</h1>
+          <p className="section-kicker">TEMPLATE GALLERY · {DIAGRAM_KINDS.length} FRAMEWORKS</p>
+          <h1 className="subhero-title">{DIAGRAM_KINDS.length}종 경영전략 · 컨설팅 · 아키텍처 템플릿</h1>
           <p className="subhero-desc">
             상단 기업 CI 테마를 전환하면 모든 템플릿이 즉시 새 브랜드 팔레트로 적용됩니다.
             카드를 클릭해 바로 스튜디오에서 편집하거나 현재 보고서에 추가하세요.

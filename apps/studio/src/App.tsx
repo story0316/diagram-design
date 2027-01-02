@@ -10,7 +10,7 @@ import {
   DOMAIN_ICONS,
   extractThemeFromPotxBytes,
   generateDeckFromBrief,
-  MASTER_21_SAMPLE_DECK,
+  MASTER_33_SAMPLE_DECK,
   parseOoxmlThemeXml,
   planSmartPatch,
   resolveTheme,
@@ -154,7 +154,7 @@ export function App(): React.ReactElement {
   const [deck, setDeckState] = useState<DeckIR>(
     () =>
       loadDeckFromStorage() ??
-      (JSON.parse(JSON.stringify(MASTER_21_SAMPLE_DECK)) as DeckIR),
+      (JSON.parse(JSON.stringify(MASTER_33_SAMPLE_DECK)) as DeckIR),
   );
   const [past, setPast] = useState<DeckIR[]>([]);
   const [future, setFuture] = useState<DeckIR[]>([]);
@@ -819,9 +819,9 @@ export function App(): React.ReactElement {
 
   function resetToMaster21(): void {
     clearDeckStorage();
-    commitDeck(JSON.parse(JSON.stringify(MASTER_21_SAMPLE_DECK)) as DeckIR);
+    commitDeck(JSON.parse(JSON.stringify(MASTER_33_SAMPLE_DECK)) as DeckIR);
     setActiveIdx(0);
-    setExportStatus("21종 마스터 덱으로 초기화 완료");
+    setExportStatus("33종 마스터 덱으로 초기화 완료");
   }
 
   // Lazy-load pptxgenjs chunk ONLY when user clicks PPTX download!
@@ -1683,9 +1683,10 @@ export function App(): React.ReactElement {
               {cmdFocused && (
                 <div className="cmd-suggestions" data-testid="cmd-suggestions">
                   {[
+                    { label: "SWOT 추가", cmd: "SWOT 추가" },
+                    { label: "GE 9-Box 추가", cmd: "9-Box 추가" },
+                    { label: "BCG 매트릭스 추가", cmd: "BCG 추가" },
                     { label: "삼성 블루 테마", cmd: "테마를 삼성 블루로 변경" },
-                    { label: "리스크 슬라이드 추가", cmd: "리스크 추가" },
-                    { label: "비교표 추가", cmd: "비교표 추가" },
                     { label: "브랜드 잠금 켜기", cmd: "브랜드 락" },
                   ].map((item) => (
                     <button

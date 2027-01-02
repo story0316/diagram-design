@@ -32,6 +32,20 @@ import {
   renderRiskHeatmap,
   renderVennSynergy,
 } from "./renderer-svg-phase4.js";
+import {
+  renderAnsoffMatrix,
+  renderBalancedScorecard,
+  renderBcgGrowthShare,
+  renderBusinessModelCanvas,
+  renderCustomerJourney,
+  renderErrcGrid,
+  renderGeMcKinsey9Box,
+  renderMcKinsey7S,
+  renderPestelAnalysis,
+  renderPorterFiveForces,
+  renderRaciMatrix,
+  renderSwotMatrix,
+} from "./renderer-svg-consulting-frames.js";
 
 export interface LayoutBox {
   id: string;
@@ -1074,5 +1088,29 @@ export function renderSlideSvg(slide: SlideSpec, tokens: BrandTokens): RenderRes
       return renderPyramidHierarchy(slide.data, tokens, w, h);
     case "venn-synergy":
       return renderVennSynergy(slide.data, tokens, w, h);
+    case "swot-matrix":
+      return renderSwotMatrix(slide.data, tokens, w, h);
+    case "ge-mckinsey-9box":
+      return renderGeMcKinsey9Box(slide.data, tokens, w, h);
+    case "porter-five-forces":
+      return renderPorterFiveForces(slide.data, tokens, w, h);
+    case "ansoff-matrix":
+      return renderAnsoffMatrix(slide.data, tokens, w, h);
+    case "bcg-growth-share":
+      return renderBcgGrowthShare(slide.data, tokens, w, h);
+    case "mckinsey-7s":
+      return renderMcKinsey7S(slide.data, tokens, w, h);
+    case "pestel-analysis":
+      return renderPestelAnalysis(slide.data, tokens, w, h);
+    case "business-model-canvas":
+      return renderBusinessModelCanvas(slide.data, tokens, w, h);
+    case "balanced-scorecard":
+      return renderBalancedScorecard(slide.data, tokens, w, h);
+    case "errc-grid":
+      return renderErrcGrid(slide.data, tokens, w, h);
+    case "raci-matrix":
+      return renderRaciMatrix(slide.data, tokens, w, h);
+    case "customer-journey":
+      return renderCustomerJourney(slide.data, tokens, w, h);
   }
 }

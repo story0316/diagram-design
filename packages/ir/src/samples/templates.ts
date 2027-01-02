@@ -1,5 +1,6 @@
 import type { DeckIR, DiagramKind, SlideSpec } from "../schema.js";
 import { CONSULTING_KR_SAMPLE_DECK } from "./consulting-kr-deck.js";
+import { CONSULTING_FRAME_TEMPLATES } from "./consulting-frames.js";
 
 const EXTRA_TEMPLATES: Record<
   | "flowchart"
@@ -739,7 +740,10 @@ const EXTRA_TEMPLATES: Record<
 
 export function createTemplateSlide(kind: DiagramKind, id?: string): SlideSpec {
   const fromBase = CONSULTING_KR_SAMPLE_DECK.slides.find((s) => s.kind === kind);
-  const src = fromBase ?? EXTRA_TEMPLATES[kind as keyof typeof EXTRA_TEMPLATES];
+  const src =
+    fromBase ??
+    EXTRA_TEMPLATES[kind as keyof typeof EXTRA_TEMPLATES] ??
+    CONSULTING_FRAME_TEMPLATES[kind as keyof typeof CONSULTING_FRAME_TEMPLATES];
   const copy = JSON.parse(JSON.stringify(src)) as SlideSpec;
   if (id) copy.id = id;
   return copy;
@@ -791,5 +795,33 @@ export const MASTER_21_SAMPLE_DECK: DeckIR = {
     EXTRA_TEMPLATES["risk-heatmap"],
     EXTRA_TEMPLATES["pyramid-hierarchy"],
     EXTRA_TEMPLATES["venn-synergy"],
+  ],
+};
+
+export const CONSULTING_FRAMES_12_DECK: DeckIR = {
+  ...ENTERPRISE_17_SAMPLE_DECK,
+  title: "MBA · 글로벌 컨설팅 전략 프레임워크 12종 컬렉션 (SWOT · 9-Box · BCG · Porter · BMC)",
+  slides: [
+    CONSULTING_FRAME_TEMPLATES["swot-matrix"],
+    CONSULTING_FRAME_TEMPLATES["ge-mckinsey-9box"],
+    CONSULTING_FRAME_TEMPLATES["porter-five-forces"],
+    CONSULTING_FRAME_TEMPLATES["ansoff-matrix"],
+    CONSULTING_FRAME_TEMPLATES["bcg-growth-share"],
+    CONSULTING_FRAME_TEMPLATES["mckinsey-7s"],
+    CONSULTING_FRAME_TEMPLATES["pestel-analysis"],
+    CONSULTING_FRAME_TEMPLATES["business-model-canvas"],
+    CONSULTING_FRAME_TEMPLATES["balanced-scorecard"],
+    CONSULTING_FRAME_TEMPLATES["errc-grid"],
+    CONSULTING_FRAME_TEMPLATES["raci-matrix"],
+    CONSULTING_FRAME_TEMPLATES["customer-journey"],
+  ],
+};
+
+export const MASTER_33_SAMPLE_DECK: DeckIR = {
+  ...MASTER_21_SAMPLE_DECK,
+  title: "마스터 엔터프라이즈 · 경영전략 프레임워크 33종 풀 덱",
+  slides: [
+    ...MASTER_21_SAMPLE_DECK.slides,
+    ...CONSULTING_FRAMES_12_DECK.slides,
   ],
 };
