@@ -5,3 +5,4 @@ export * from "./brand-extract.js";
 export * from "./brand-lock.js";
 export * from "./qa-runner.js";
 export * from "./auto-fix.js";
+export * from "./consultant-check.js";

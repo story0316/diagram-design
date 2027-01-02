@@ -1,6 +1,7 @@
 import { resolveTheme, type BrandTokens, type DeckIR, type SlideSpec } from "@diagram-design/ir";
 import { renderSlideSvg } from "@diagram-design/layout";
 import { auditBrandLock } from "./brand-lock.js";
+import { auditConsultantRules } from "./consultant-check.js";
 import { auditThemeContrast, type QaFinding } from "./contrast.js";
 import { auditGeometry } from "./geometry.js";
 import { auditSlideMath } from "./math-check.js";
@@ -27,6 +28,7 @@ export function validateSlide(slide: SlideSpec, tokens: BrandTokens): QaReport {
     ...auditThemeContrast(tokens),
     ...auditGeometry(slide, rendered),
     ...auditSlideMath(slide),
+    ...auditConsultantRules(slide),
   ];
   return summarize(findings);
 }
@@ -41,6 +43,7 @@ export function validateDeck(deck: DeckIR): QaReport {
     const rendered = renderSlideSvg(slide, tokens);
     findings.push(...auditGeometry(slide, rendered));
     findings.push(...auditSlideMath(slide));
+    findings.push(...auditConsultantRules(slide));
   }
   return summarize(findings);
 }

@@ -1,11 +1,13 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   createTemplateSlide,
   DIAGRAM_KINDS,
   type BrandTokens,
+  type DiagramGroup,
   type DiagramKind,
 } from "@diagram-design/ir";
 import { renderSlideSvg } from "@diagram-design/layout";
+import { loadFavoriteKinds, saveFavoriteKinds } from "./deck-library";
 
 interface GalleryViewProps {
   tokens: BrandTokens;
@@ -13,41 +15,83 @@ interface GalleryViewProps {
   onAppendKindToDeck: (kind: DiagramKind) => void;
 }
 
-type CategoryFilter = "all" | "consulting" | "architecture" | "data";
+type GroupFilter = "all" | "favorites" | DiagramGroup;
 
-const CATEGORY_LABELS: Record<CategoryFilter, string> = {
-  all: `전체 (${DIAGRAM_KINDS.length})`,
-  consulting: "컨설팅 · 전략",
-  architecture: "아키텍처 · 프로세스",
-  data: "데이터 · KPI",
+const GROUP_FILTERS: ReadonlyArray<{ id: GroupFilter; label: string }> = [
+  { id: "all", label: `전체 (${DIAGRAM_KINDS.length})` },
+  { id: "favorites", label: "★ 즐겨찾기" },
+  { id: "structure", label: "표지·요약" },
+  { id: "strategy", label: "전략·포트폴리오" },
+  { id: "market", label: "시장·고객" },
+  { id: "org", label: "조직·거버넌스" },
+  { id: "architecture", label: "아키텍처" },
+  { id: "data", label: "데이터·KPI" },
+];
+
+const GROUP_BADGE: Record<DiagramGroup, string> = {
+  structure: "표지·요약",
+  strategy: "전략·포트폴리오",
+  market: "시장·고객",
+  org: "조직·거버넌스",
+  architecture: "아키텍처",
+  data: "데이터·KPI",
 };
 
-const CATEGORY_BADGE: Record<Exclude<CategoryFilter, "all">, string> = {
-  consulting: "전략 · 컨설팅",
-  architecture: "아키텍처 · 프로세스",
-  data: "데이터 · KPI",
-};
+const USE_CASE_FILTERS = [
+  { id: "all", label: "전체 용도" },
+  { id: "이사회", label: "이사회 보고" },
+  { id: "포트폴리오", label: "포트폴리오" },
+  { id: "신사업", label: "신사업·BMC" },
+  { id: "진단", label: "진단·원인분석" },
+  { id: "거버넌스", label: "거버넌스·실행" },
+] as const;
 
 export function GalleryView({
   tokens,
   onEditKindInStudio,
   onAppendKindToDeck,
 }: GalleryViewProps): React.ReactElement {
-  const [category, setCategory] = useState<CategoryFilter>("all");
+  const [group, setGroup] = useState<GroupFilter>("all");
+  const [useCase, setUseCase] = useState<string>("all");
   const [query, setQuery] = useState("");
+  const [favorites, setFavorites] = useState<string[]>(() => loadFavoriteKinds());
+  const [lightboxKind, setLightboxKind] = useState<DiagramKind | null>(null);
+
+  useEffect(() => {
+    if (!lightboxKind) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLightboxKind(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [lightboxKind]);
+
+  function toggleFavorite(kind: DiagramKind): void {
+    setFavorites((prev) => {
+      const next = prev.includes(kind) ? prev.filter((k) => k !== kind) : [...prev, kind];
+      saveFavoriteKinds(next);
+      return next;
+    });
+  }
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return DIAGRAM_KINDS.filter((item) => {
-      if (category !== "all" && item.category !== category) return false;
+      if (group === "favorites" && !favorites.includes(item.kind)) return false;
+      if (group !== "all" && group !== "favorites" && item.group !== group) return false;
+      if (useCase !== "all") {
+        const hay = `${item.useCase} ${item.label} ${item.description}`;
+        if (!hay.includes(useCase)) return false;
+      }
       if (!q) return true;
       return (
         item.label.toLowerCase().includes(q) ||
         item.kind.toLowerCase().includes(q) ||
-        item.description.toLowerCase().includes(q)
+        item.description.toLowerCase().includes(q) ||
+        item.useCase.toLowerCase().includes(q)
       );
     });
-  }, [category, query]);
+  }, [group, useCase, query, favorites]);
 
   const cards = useMemo(
     () =>
@@ -62,31 +106,21 @@ export function GalleryView({
     [filtered, tokens],
   );
 
-  return (
-    <div className="portal-page" data-testid="view-gallery">
-      <header className="portal-subhero">
-        <div>
-          <p className="section-kicker">TEMPLATE GALLERY · {DIAGRAM_KINDS.length} FRAMEWORKS</p>
-          <h1 className="subhero-title">{DIAGRAM_KINDS.length}종 경영전략 · 컨설팅 · 아키텍처 템플릿</h1>
-          <p className="subhero-desc">
-            상단 기업 CI 테마를 전환하면 모든 템플릿이 즉시 새 브랜드 팔레트로 적용됩니다.
-            카드를 클릭해 바로 스튜디오에서 편집하거나 현재 보고서에 추가하세요.
-          </p>
-        </div>
+  const lightboxMeta = useMemo(() => {
+    if (!lightboxKind) return null;
+    const info = DIAGRAM_KINDS.find((k) => k.kind === lightboxKind);
+    const slide = createTemplateSlide(lightboxKind);
+    const svg = renderSlideSvg(slide, tokens).svg;
+    return { info, slide, svg };
+  }, [lightboxKind, tokens]);
 
-        <div className="gallery-controls">
-          <div className="filter-pills" role="group" aria-label="도식 카테고리 필터">
-            {(["all", "consulting", "architecture", "data"] as const).map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                data-testid={`gallery-filter-${cat}`}
-                className={`filter-pill ${category === cat ? "active" : ""}`}
-                onClick={() => setCategory(cat)}
-              >
-                {CATEGORY_LABELS[cat]}
-              </button>
-            ))}
+  return (
+    <div className="portal-page portal-page-compact" data-testid="view-gallery">
+      <header className="portal-subhero portal-subhero-compact">
+        <div className="subhero-head-row">
+          <div>
+            <p className="section-kicker">TEMPLATE GALLERY · {DIAGRAM_KINDS.length} FRAMEWORKS</p>
+            <h1 className="subhero-title">{DIAGRAM_KINDS.length}종 경영전략 · 아키텍처 템플릿</h1>
           </div>
           <input
             type="search"
@@ -94,61 +128,187 @@ export function GalleryView({
             className="gallery-search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="도식 검색 (리스크, 비교표, 스윔레인...)"
+            placeholder="검색 (SWOT, 9-Box, Kano, VRIO...)"
           />
+        </div>
+
+        <div className="gallery-controls-stack">
+          <div className="filter-pills" role="group" aria-label="도식 카테고리 필터">
+            {GROUP_FILTERS.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                data-testid={`gallery-filter-${cat.id}`}
+                className={`filter-pill ${group === cat.id ? "active" : ""}`}
+                onClick={() => setGroup(cat.id)}
+              >
+                {cat.id === "favorites" ? `★ 즐겨찾기 (${favorites.length})` : cat.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="usecase-pills" role="group" aria-label="보고서 용도 필터">
+            {USE_CASE_FILTERS.map((uc) => (
+              <button
+                key={uc.id}
+                type="button"
+                data-testid={`gallery-usecase-${uc.id}`}
+                className={`usecase-pill ${useCase === uc.id ? "active" : ""}`}
+                onClick={() => setUseCase(uc.id)}
+              >
+                {uc.label}
+              </button>
+            ))}
+          </div>
         </div>
       </header>
 
-      <div className="gallery-grid" data-testid="gallery-grid">
-        {cards.map((card) => (
-          <article
-            key={card.kind}
-            className="gallery-card"
-            data-testid={`gallery-card-${card.kind}`}
-            onClick={() => onEditKindInStudio(card.kind)}
+      {cards.length === 0 ? (
+        <div className="empty-state-card">
+          <p>조건에 맞는 템플릿이 없습니다.</p>
+          <button
+            type="button"
+            className="portal-btn portal-btn-secondary"
+            onClick={() => {
+              setGroup("all");
+              setUseCase("all");
+              setQuery("");
+            }}
           >
-            <div className="gallery-thumb" style={{ background: tokens.paper }}>
-              <div dangerouslySetInnerHTML={{ __html: card.svg }} />
-              <div className="gallery-thumb-hover">
-                <span>스튜디오에서 열기 →</span>
-              </div>
-            </div>
-            <div className="gallery-card-body">
-              <div className="preset-meta-row">
-                <span className="preset-tag">{CATEGORY_BADGE[card.category]}</span>
-                <button
-                  type="button"
-                  className="gallery-action-add"
-                  data-testid={`btn-append-kind-${card.kind}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onAppendKindToDeck(card.kind);
-                  }}
-                >
-                  + 덱에 추가
-                </button>
-              </div>
-              <div className="gallery-title-row">
-                <div>
+            필터 초기화
+          </button>
+        </div>
+      ) : (
+        <div className="gallery-grid" data-testid="gallery-grid">
+          {cards.map((card) => {
+            const isFav = favorites.includes(card.kind);
+            return (
+              <article
+                key={card.kind}
+                className="gallery-card"
+                data-testid={`gallery-card-${card.kind}`}
+                onClick={() => onEditKindInStudio(card.kind)}
+              >
+                <div className="gallery-thumb" style={{ background: tokens.paper }}>
+                  <div dangerouslySetInnerHTML={{ __html: card.svg }} />
+                  <div className="gallery-thumb-hover">
+                    <span>클릭해 스튜디오에서 편집</span>
+                  </div>
+                </div>
+                <div className="gallery-card-body">
+                  <div className="preset-meta-row">
+                    <span className="preset-tag">{GROUP_BADGE[card.group]}</span>
+                    <div className="gallery-quiet-actions">
+                      <button
+                        type="button"
+                        className={`gallery-icon-btn ${isFav ? "fav-on" : ""}`}
+                        data-testid={`btn-fav-${card.kind}`}
+                        title={isFav ? "즐겨찾기 해제" : "즐겨찾기 고정"}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleFavorite(card.kind);
+                        }}
+                      >
+                        {isFav ? "★" : "☆"}
+                      </button>
+                      <button
+                        type="button"
+                        className="gallery-icon-btn"
+                        data-testid={`btn-quicklook-${card.kind}`}
+                        title="크게 미리보기"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setLightboxKind(card.kind);
+                        }}
+                      >
+                        ⤢
+                      </button>
+                      <button
+                        type="button"
+                        className="gallery-action-add"
+                        data-testid={`btn-append-kind-${card.kind}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onAppendKindToDeck(card.kind);
+                        }}
+                      >
+                        + 추가
+                      </button>
+                    </div>
+                  </div>
                   <h2 className="gallery-card-title">{card.label}</h2>
                   <p className="gallery-card-desc">{card.description}</p>
                 </div>
-                <button
-                  type="button"
-                  className="gallery-action-edit"
-                  data-testid={`btn-edit-kind-${card.kind}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onEditKindInStudio(card.kind);
-                  }}
-                >
-                  편집
-                </button>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Quick Look Lightbox Modal */}
+      {lightboxMeta && (
+        <div
+          className="lightbox-backdrop"
+          data-testid="gallery-lightbox"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setLightboxKind(null)}
+        >
+          <div className="lightbox-card" onClick={(e) => e.stopPropagation()}>
+            <div className="lightbox-head">
+              <div>
+                <span className="preset-tag">
+                  {lightboxMeta.info ? GROUP_BADGE[lightboxMeta.info.group] : ""}
+                </span>
+                <h3>{lightboxMeta.info?.label}</h3>
+                <p>{lightboxMeta.info?.useCase}</p>
               </div>
+              <button
+                type="button"
+                className="lightbox-close"
+                data-testid="btn-close-lightbox"
+                onClick={() => setLightboxKind(null)}
+              >
+                ×
+              </button>
             </div>
-          </article>
-        ))}
-      </div>
+            <div
+              className="lightbox-canvas"
+              style={{ background: tokens.paper, borderTop: `4px solid ${tokens.navy}` }}
+            >
+              <div className="lightbox-action-title" style={{ color: tokens.navy }}>
+                {lightboxMeta.slide.chrome?.actionTitle}
+              </div>
+              <div className="canvas-svg" dangerouslySetInnerHTML={{ __html: lightboxMeta.svg }} />
+            </div>
+            <div className="lightbox-footer">
+              <button
+                type="button"
+                className="portal-btn portal-btn-secondary"
+                onClick={() => {
+                  const k = lightboxKind!;
+                  setLightboxKind(null);
+                  onAppendKindToDeck(k);
+                }}
+              >
+                + 현재 보고서에 추가
+              </button>
+              <button
+                type="button"
+                className="portal-btn portal-btn-primary"
+                data-testid="btn-lightbox-edit"
+                onClick={() => {
+                  const k = lightboxKind!;
+                  setLightboxKind(null);
+                  onEditKindInStudio(k);
+                }}
+              >
+                스튜디오에서 편집 →
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

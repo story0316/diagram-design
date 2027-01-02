@@ -20,7 +20,7 @@ describe("@diagram-design/mcp-server", () => {
       enterpriseDeck: { slideCount: number };
       masterDeck: { slideCount: number };
     };
-    expect(res.kinds).toHaveLength(33);
+    expect(res.kinds).toHaveLength(43);
     expect(res.icons).toHaveLength(32);
     expect(res.themes).toHaveLength(7);
     expect(res.extendedDeck.slideCount).toBe(13);
