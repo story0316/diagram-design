@@ -19,6 +19,7 @@ interface HomeViewProps {
   onOpenGallery: () => void;
   onOpenLivingArch: () => void;
   onLoadPresetDeck: (deck: DeckIR, startIdx?: number) => void;
+  onEditKindInStudio: (kind: DiagramKind) => void;
 }
 
 const HERO_SHOWCASE_KINDS: ReadonlyArray<{ kind: DiagramKind; label: string }> = [
@@ -65,6 +66,7 @@ export function HomeView({
   onOpenGallery,
   onOpenLivingArch,
   onLoadPresetDeck,
+  onEditKindInStudio,
 }: HomeViewProps): React.ReactElement {
   const [heroKind, setHeroKind] = useState<DiagramKind>("roadmap-waterfall");
 
@@ -170,7 +172,13 @@ export function HomeView({
               ))}
             </div>
             <div
-              className="hero-preview-frame"
+              className="hero-preview-frame clickable"
+              role="button"
+              tabIndex={0}
+              onClick={() => onEditKindInStudio(heroKind)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") onEditKindInStudio(heroKind);
+              }}
               style={{
                 background: tokens.paper,
                 borderTop: `3px solid ${tokens.navy}`,
@@ -180,7 +188,17 @@ export function HomeView({
                 <span style={{ color: tokens.accent, fontWeight: 700, fontSize: "10px" }}>
                   {heroSlide.chrome?.kicker}
                 </span>
-                <span className="hero-preview-badge">{heroSlide.chrome?.badge}</span>
+                <button
+                  type="button"
+                  className="hero-preview-edit-pill"
+                  data-testid="home-hero-edit-kind"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onEditKindInStudio(heroKind);
+                  }}
+                >
+                  이 도식 바로 편집 →
+                </button>
               </div>
               <div className="hero-preview-title" style={{ color: tokens.navy }}>
                 {heroSlide.chrome?.actionTitle}

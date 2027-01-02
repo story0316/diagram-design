@@ -94,7 +94,7 @@ export function GalleryView({
             className="gallery-search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="도식 검색 (예: 리스크, 비교표, 스윔레인, 워터폴)"
+            placeholder="도식 검색 (리스크, 비교표, 스윔레인...)"
           />
         </div>
       </header>
@@ -116,22 +116,6 @@ export function GalleryView({
             <div className="gallery-card-body">
               <div className="preset-meta-row">
                 <span className="preset-tag">{CATEGORY_BADGE[card.category]}</span>
-                <span className="preset-count">{card.kind}</span>
-              </div>
-              <h2 className="gallery-card-title">{card.label}</h2>
-              <p className="gallery-card-desc">{card.description}</p>
-              <div className="gallery-card-actions">
-                <button
-                  type="button"
-                  className="gallery-action-edit"
-                  data-testid={`btn-edit-kind-${card.kind}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onEditKindInStudio(card.kind);
-                  }}
-                >
-                  편집 열기
-                </button>
                 <button
                   type="button"
                   className="gallery-action-add"
@@ -142,6 +126,23 @@ export function GalleryView({
                   }}
                 >
                   + 덱에 추가
+                </button>
+              </div>
+              <div className="gallery-title-row">
+                <div>
+                  <h2 className="gallery-card-title">{card.label}</h2>
+                  <p className="gallery-card-desc">{card.description}</p>
+                </div>
+                <button
+                  type="button"
+                  className="gallery-action-edit"
+                  data-testid={`btn-edit-kind-${card.kind}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onEditKindInStudio(card.kind);
+                  }}
+                >
+                  편집
                 </button>
               </div>
             </div>
