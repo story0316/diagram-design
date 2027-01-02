@@ -7,7 +7,9 @@ import type {
   KanoModelData,
   KraljicMatrixData,
   LeanCanvasData,
+  OkrCascadeData,
   SectionDividerData,
+  StakeholderMatrixData,
   ThreeHorizonsData,
   VrioMatrixData,
 } from "@diagram-design/ir";
@@ -262,17 +264,17 @@ export function renderExecSummary(
 
   const padX = 16;
   const topY = 12;
-  const upperH = 196;
+  const upperH = 212;
 
   // Top-left Hero Metric Card
   const heroW = 304;
   parts.push(`<rect x="${padX}" y="${topY}" width="${heroW}" height="${upperH}" rx="10" fill="${t.navy}"/>`);
   parts.push(`<rect x="${padX}" y="${topY}" width="${heroW}" height="6" rx="3" fill="${t.accent}"/>`);
-  parts.push(`<text x="${padX + 20}" y="${topY + 38}" fill="${t.accentTint}" font-size="11" font-weight="700" font-family="${mono}">HEADLINE IMPACT</text>`);
-  parts.push(`<text x="${padX + 20}" y="${topY + 64}" fill="#cbd5e1" font-size="13" font-weight="600" font-family="${sans}">${escapeXml(data.headlineMetric.label)}</text>`);
-  parts.push(`<text x="${padX + 20}" y="${topY + 122}" fill="#ffffff" font-size="38" font-weight="800" font-family="${mono}">${escapeXml(data.headlineMetric.value)}</text>`);
-  parts.push(`<rect x="${padX + 20}" y="${topY + 144}" width="${heroW - 40}" height="30" rx="6" fill="${t.accent}"/>`);
-  parts.push(`<text x="${padX + heroW / 2}" y="${topY + 163}" fill="#ffffff" font-size="11.5" font-weight="700" font-family="${sans}" text-anchor="middle">${escapeXml(data.headlineMetric.delta)}</text>`);
+  parts.push(`<text x="${padX + 20}" y="${topY + 40}" fill="${t.accentTint}" font-size="11" font-weight="700" font-family="${mono}">HEADLINE IMPACT</text>`);
+  parts.push(`<text x="${padX + 20}" y="${topY + 68}" fill="#cbd5e1" font-size="13" font-weight="600" font-family="${sans}">${escapeXml(data.headlineMetric.label)}</text>`);
+  parts.push(`<text x="${padX + 20}" y="${topY + 130}" fill="#ffffff" font-size="40" font-weight="800" font-family="${mono}">${escapeXml(data.headlineMetric.value)}</text>`);
+  parts.push(`<rect x="${padX + 20}" y="${topY + 156}" width="${heroW - 40}" height="32" rx="6" fill="${t.accent}"/>`);
+  parts.push(`<text x="${padX + heroW / 2}" y="${topY + 176}" fill="#ffffff" font-size="11.5" font-weight="700" font-family="${sans}" text-anchor="middle">${escapeXml(data.headlineMetric.delta)}</text>`);
   bboxes.push({ id: "exec-hero", kind: "card", x: padX, y: topY, w: heroW, h: upperH, label: data.headlineMetric.label, fontSize: 13, focal: true });
 
   // Top-right SCQA Narrative Panel
@@ -283,16 +285,16 @@ export function renderExecSummary(
     { tag: "C · 과제", text: data.scqa.complication, bg: t.alertTint, badgeBg: t.alert },
     { tag: "A · 해답", text: data.scqa.answer, bg: t.accentTint, badgeBg: t.accent },
   ];
-  const scqaRowH = 60;
+  const scqaRowH = 64;
   scqaRows.forEach((row, idx) => {
-    const ry = snap4(topY + idx * (scqaRowH + 8));
+    const ry = snap4(topY + idx * (scqaRowH + 10));
     parts.push(`<rect x="${scqaX}" y="${ry}" width="${scqaW}" height="${scqaRowH}" rx="8" fill="${row.bg}" stroke="${t.border}" stroke-width="1"/>`);
-    parts.push(`<rect x="${scqaX + 12}" y="${ry + 16}" width="76" height="28" rx="6" fill="${row.badgeBg}"/>`);
-    parts.push(`<text x="${scqaX + 50}" y="${ry + 34}" fill="#ffffff" font-size="11" font-weight="700" font-family="${sans}" text-anchor="middle">${row.tag}</text>`);
-    parts.push(renderWrapped(row.text, scqaX + 104, ry + 26, scqaW - 124, 12, 17, t.ink, sans, 2, { weight: idx === 2 ? 700 : 500 }));
+    parts.push(`<rect x="${scqaX + 12}" y="${ry + 18}" width="76" height="28" rx="6" fill="${row.badgeBg}"/>`);
+    parts.push(`<text x="${scqaX + 50}" y="${ry + 36}" fill="#ffffff" font-size="11" font-weight="700" font-family="${sans}" text-anchor="middle">${row.tag}</text>`);
+    parts.push(renderWrapped(row.text, scqaX + 104, ry + 28, scqaW - 124, 12.2, 18, t.ink, sans, 2, { weight: idx === 2 ? 700 : 500 }));
   });
 
-  // Bottom 3 Strategic Pillars
+  // Bottom 3 Strategic Pillars (compact balanced proportions without dead void)
   const botY = snap4(topY + upperH + 16);
   const botH = snap4(h - botY - 12);
   const gap = 12;
@@ -300,13 +302,15 @@ export function renderExecSummary(
   data.pillars.forEach((p, idx) => {
     const px = snap4(padX + idx * (colW + gap));
     const isFocal = Boolean(p.focal);
+    const hdrColor = isFocal ? t.accent : t.navy;
     parts.push(`<rect x="${px}" y="${botY}" width="${colW}" height="${botH}" rx="8" fill="${isFocal ? t.accentTint : t.paper}" stroke="${isFocal ? t.accent : t.border}" stroke-width="${isFocal ? 1.8 : 1.1}"/>`);
-    parts.push(`<rect x="${px}" y="${botY}" width="${colW}" height="34" rx="8" fill="${isFocal ? t.accent : t.navy}"/>`);
-    parts.push(`<rect x="${px}" y="${botY + 26}" width="${colW}" height="8" fill="${isFocal ? t.accent : t.navy}"/>`);
+    parts.push(`<rect x="${px}" y="${botY}" width="${colW}" height="34" rx="8" fill="${hdrColor}"/>`);
+    parts.push(`<rect x="${px}" y="${botY + 26}" width="${colW}" height="8" fill="${hdrColor}"/>`);
     parts.push(`<text x="${px + 14}" y="${botY + 22}" fill="#ffffff" font-size="12.5" font-weight="700" font-family="${sans}">0${idx + 1}. ${escapeXml(p.title.replace(/^\d+\.\s*/, ""))}</text>`);
-    parts.push(`<rect x="${px + 14}" y="${botY + 46}" width="${colW - 28}" height="28" rx="6" fill="${t.surface}" stroke="${t.border}" stroke-width="0.9"/>`);
-    parts.push(`<text x="${px + colW / 2}" y="${botY + 64}" fill="${isFocal ? t.accent : t.navy}" font-size="12" font-weight="800" font-family="${mono}" text-anchor="middle">${escapeXml(p.impact)}</text>`);
-    parts.push(renderWrapped(p.detail, px + 14, botY + 96, colW - 32, 11.5, 17, t.ink, sans, 4));
+    parts.push(`<rect x="${px + 14}" y="${botY + 46}" width="${colW - 28}" height="32" rx="6" fill="${t.surface}" stroke="${isFocal ? t.accent : t.border}" stroke-width="0.9"/>`);
+    parts.push(`<text x="${px + colW / 2}" y="${botY + 67}" fill="${hdrColor}" font-size="12.5" font-weight="800" font-family="${mono}" text-anchor="middle">${escapeXml(p.impact)}</text>`);
+    parts.push(renderWrapped(p.detail, px + 14, botY + 104, colW - 32, 12, 19, t.ink, sans, 4));
+    parts.push(`<rect x="${px + 14}" y="${botY + botH - 12}" width="${isFocal ? 72 : 44}" height="3" rx="1.5" fill="${hdrColor}" fill-opacity="${isFocal ? 0.85 : 0.35}"/>`);
     bboxes.push({ id: `exec-pillar-${idx}`, kind: "card", x: px, y: botY, w: colW, h: botH, label: p.title, fontSize: 12.5, focal: isFocal });
   });
 
@@ -823,6 +827,238 @@ export function renderFishboneIshikawa(
       label: cat.name,
       fontSize: 12,
       focal: isFocal && idx === 0,
+    });
+  });
+
+  return {
+    svg: `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">${parts.join("")}</svg>`,
+    viewBox: { w, h },
+    bboxes,
+    edges: [],
+  };
+}
+
+/**
+ * 44. Stakeholder Power-Interest Matrix (이해관계자 매트릭스)
+ */
+export function renderStakeholderMatrix(
+  data: StakeholderMatrixData,
+  t: BrandTokens,
+  w: number,
+  h: number,
+): RenderResult {
+  const bboxes: LayoutBox[] = [];
+  const sans = escapeXml(t.fontSans);
+  const mono = escapeXml(t.fontMono);
+  const parts: string[] = [
+    `<defs><marker id="sh-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L10 5 L0 9 Z" fill="${t.navy}"/></marker></defs>`,
+    `<rect width="${w}" height="${h}" fill="${t.paper}"/>`,
+  ];
+
+  // Left Y-axis (Power / Influence)
+  parts.push(`<line x1="60" y1="392" x2="60" y2="20" stroke="${t.navy}" stroke-width="1.6" marker-end="url(#sh-arr)"/>`);
+  parts.push(`<text x="30" y="34" fill="${t.navy}" font-size="10" font-weight="700" font-family="${mono}" text-anchor="middle">HIGH</text>`);
+  parts.push(`<text x="28" y="198" fill="${t.navy}" font-size="11" font-weight="700" font-family="${sans}" text-anchor="middle">영향력</text>`);
+  parts.push(`<text x="28" y="214" fill="${t.muted}" font-size="9.5" font-weight="600" font-family="${mono}" text-anchor="middle">POWER</text>`);
+  parts.push(`<text x="30" y="388" fill="${t.muted}" font-size="10" font-weight="600" font-family="${mono}" text-anchor="middle">LOW</text>`);
+
+  const quads = [
+    { id: "keepSatisfied", q: data.keepSatisfied, x: 84, y: 12, headerBg: t.navy, axisTag: "HIGH POWER · LOW INTEREST" },
+    { id: "manageClosely", q: data.manageClosely, x: 640, y: 12, headerBg: t.accent, axisTag: "HIGH POWER · HIGH INTEREST" },
+    { id: "monitor", q: data.monitor, x: 84, y: 212, headerBg: t.muted, axisTag: "LOW POWER · LOW INTEREST" },
+    { id: "keepInformed", q: data.keepInformed, x: 640, y: 212, headerBg: t.positive, axisTag: "LOW POWER · HIGH INTEREST" },
+  ];
+  const quadW = 540;
+  const quadH = 188;
+
+  const stanceMeta: Record<"supportive" | "neutral" | "resistant", { label: string; color: string; bg: string }> = {
+    supportive: { label: "지지", color: t.positive, bg: t.positiveTint },
+    neutral: { label: "중립", color: t.muted, bg: t.surface },
+    resistant: { label: "저항", color: t.alert, bg: t.alertTint },
+  };
+
+  let focalUsed = 0;
+  quads.forEach(({ id, q, x, y, headerBg, axisTag }) => {
+    const isFocal = Boolean(q.focal) && focalUsed < 1;
+    if (isFocal) focalUsed++;
+
+    parts.push(`<rect x="${x}" y="${y}" width="${quadW}" height="${quadH}" rx="8" fill="${isFocal ? t.accentTint : t.surface}" stroke="${isFocal ? t.accent : t.border}" stroke-width="${isFocal ? 1.8 : 1.1}"/>`);
+    parts.push(`<rect x="${x}" y="${y}" width="${quadW}" height="32" rx="8" fill="${headerBg}"/>`);
+    parts.push(`<rect x="${x}" y="${y + 24}" width="${quadW}" height="8" fill="${headerBg}"/>`);
+    parts.push(`<text x="${x + 14}" y="${y + 21}" fill="#ffffff" font-size="12.5" font-weight="700" font-family="${sans}">${escapeXml(q.title)}</text>`);
+    parts.push(`<text x="${x + quadW - 14}" y="${y + 20}" fill="#ffffff" fill-opacity="0.82" font-size="9" font-weight="600" font-family="${mono}" text-anchor="end">${axisTag}</text>`);
+
+    // Strategy subtitle
+    parts.push(`<text x="${x + 14}" y="${y + 49}" fill="${isFocal ? t.navy : t.muted}" font-size="10.5" font-weight="600" font-family="${sans}">전략: ${escapeXml(q.strategy)}</text>`);
+
+    // Stakeholder pills (up to 3 rows)
+    const rowH = 34;
+    const rowGap = 6;
+    q.stakeholders.slice(0, 3).forEach((s, si) => {
+      const ry = snap4(y + 60 + si * (rowH + rowGap));
+      const sm = stanceMeta[s.stance];
+      parts.push(`<rect x="${x + 12}" y="${ry}" width="${quadW - 24}" height="${rowH}" rx="6" fill="${t.paper}" stroke="${t.border}" stroke-width="0.9"/>`);
+      parts.push(`<circle cx="${x + 26}" cy="${ry + 17}" r="4" fill="${sm.color}"/>`);
+      parts.push(`<text x="${x + 38}" y="${ry + 21}" fill="${t.navy}" font-size="11.5" font-weight="700" font-family="${sans}">${escapeXml(s.name)}</text>`);
+      parts.push(`<text x="${x + 236}" y="${ry + 21}" fill="${t.muted}" font-size="10.5" font-family="${sans}">${escapeXml(s.role)}</text>`);
+
+      // Right stance badge
+      const badgeW = 52;
+      const bx = x + quadW - 20 - badgeW;
+      parts.push(`<rect x="${bx}" y="${ry + 6}" width="${badgeW}" height="22" rx="11" fill="${sm.bg}" stroke="${sm.color}" stroke-width="0.9"/>`);
+      parts.push(`<text x="${bx + badgeW / 2}" y="${ry + 21}" fill="${sm.color}" font-size="10" font-weight="700" font-family="${sans}" text-anchor="middle">${sm.label}</text>`);
+    });
+
+    bboxes.push({
+      id: `stakeholder-${id}`,
+      kind: "card",
+      x,
+      y,
+      w: quadW,
+      h: quadH,
+      label: q.title,
+      fontSize: 12.5,
+      focal: isFocal,
+    });
+  });
+
+  // Bottom X-axis & Stance Legend
+  parts.push(`<line x1="84" y1="412" x2="1176" y2="412" stroke="${t.navy}" stroke-width="1.4" marker-end="url(#sh-arr)"/>`);
+  parts.push(`<text x="84" y="432" fill="${t.muted}" font-size="10" font-weight="600" font-family="${mono}">LOW INTEREST</text>`);
+  parts.push(`<text x="632" y="432" fill="${t.navy}" font-size="11" font-weight="700" font-family="${sans}" text-anchor="middle">관심도 · 참여도 (Interest)</text>`);
+
+  const legendX = 876;
+  const legItems = [
+    { offset: 0, label: "지지", color: t.positive },
+    { offset: 68, label: "중립", color: t.muted },
+    { offset: 136, label: "저항 · 설득", color: t.alert },
+  ];
+  legItems.forEach((li) => {
+    parts.push(`<circle cx="${legendX + li.offset}" cy="428" r="4" fill="${li.color}"/>`);
+    parts.push(`<text x="${legendX + li.offset + 10}" y="432" fill="${t.muted}" font-size="10.5" font-weight="600" font-family="${sans}">${li.label}</text>`);
+  });
+
+  return {
+    svg: `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">${parts.join("")}</svg>`,
+    viewBox: { w, h },
+    bboxes,
+    edges: [],
+  };
+}
+
+/**
+ * 45. OKR Strategy Cascade Tree (OKR · 전략 캐스케이딩)
+ */
+export function renderOkrCascade(
+  data: OkrCascadeData,
+  t: BrandTokens,
+  w: number,
+  h: number,
+): RenderResult {
+  const bboxes: LayoutBox[] = [];
+  const sans = escapeXml(t.fontSans);
+  const mono = escapeXml(t.fontMono);
+  const parts: string[] = [`<rect width="${w}" height="${h}" fill="${t.paper}"/>`];
+
+  // Top Company Objective Banner
+  const objX = 20;
+  const objY = 12;
+  const objW = 1160;
+  const objH = 84;
+  parts.push(`<rect x="${objX}" y="${objY}" width="${objW}" height="${objH}" rx="10" fill="${t.navy}"/>`);
+  parts.push(`<rect x="${objX}" y="${objY}" width="${objW}" height="4" rx="2" fill="${t.accent}"/>`);
+  parts.push(`<rect x="${objX + 18}" y="${objY + 14}" width="84" height="22" rx="4" fill="${t.accent}"/>`);
+  parts.push(`<text x="${objX + 60}" y="${objY + 29}" fill="#ffffff" font-size="10" font-weight="800" font-family="${mono}" text-anchor="middle">OBJECTIVE</text>`);
+  parts.push(`<text x="${objX + 114}" y="${objY + 29}" fill="${t.accentTint}" font-size="11" font-weight="700" font-family="${mono}">${escapeXml(data.companyObjective.period)}</text>`);
+  parts.push(`<rect x="${objX + objW - 196}" y="${objY + 14}" width="178" height="24" rx="12" fill="#ffffff" fill-opacity="0.12"/>`);
+  parts.push(`<text x="${objX + objW - 107}" y="${objY + 30}" fill="#e2e8f0" font-size="10.5" font-weight="600" font-family="${sans}" text-anchor="middle">Owner: ${escapeXml(data.companyObjective.owner)}</text>`);
+  parts.push(renderWrapped(data.companyObjective.title, objX + 18, objY + 62, objW - 40, 15.5, 20, "#ffffff", sans, 1, { weight: 800 }));
+
+  bboxes.push({
+    id: "okr-objective",
+    kind: "card",
+    x: objX,
+    y: objY,
+    w: objW,
+    h: objH,
+    label: data.companyObjective.title.slice(0, 26),
+    fontSize: 15.5,
+    focal: true,
+  });
+
+  // Key Result Columns
+  const krs = data.keyResults;
+  const count = krs.length;
+  const gap = 16;
+  const colW = snap4((objW - gap * (count - 1)) / count);
+  const krY = 132;
+  const krH = 296;
+  const trunkY = 112;
+
+  const centers = krs.map((_, idx) => snap4(objX + idx * (colW + gap) + colW / 2));
+  const rootCx = snap4(objX + objW / 2);
+
+  // Orthogonal Cascade Trunk Connectors
+  parts.push(`<line x1="${rootCx}" y1="${objY + objH}" x2="${rootCx}" y2="${trunkY}" stroke="${t.navy}" stroke-width="2"/>`);
+  if (centers.length >= 2) {
+    parts.push(`<line x1="${centers[0]}" y1="${trunkY}" x2="${centers[centers.length - 1]}" y2="${trunkY}" stroke="${t.navy}" stroke-width="2"/>`);
+  }
+  centers.forEach((cx, idx) => {
+    const isF = Boolean(krs[idx].focal);
+    parts.push(`<line x1="${cx}" y1="${trunkY}" x2="${cx}" y2="${krY}" stroke="${isF ? t.accent : t.navy}" stroke-width="${isF ? 2.2 : 1.6}"/>`);
+    parts.push(`<circle cx="${cx}" cy="${krY}" r="3.5" fill="${isF ? t.accent : t.navy}"/>`);
+  });
+
+  let krFocalUsed = 0;
+  krs.forEach((kr, idx) => {
+    const x = snap4(objX + idx * (colW + gap));
+    const isFocal = Boolean(kr.focal) && krFocalUsed < 1;
+    if (isFocal) krFocalUsed++;
+
+    const hdrBg = isFocal ? t.accent : t.navy;
+    const clampedPct = Math.max(0, Math.min(100, Math.round(kr.progress)));
+    const barColor = clampedPct >= 70 ? t.positive : clampedPct >= 50 ? t.accent : t.alert;
+
+    parts.push(`<rect x="${x}" y="${krY}" width="${colW}" height="${krH}" rx="8" fill="${isFocal ? t.accentTint : t.paper}" stroke="${isFocal ? t.accent : t.border}" stroke-width="${isFocal ? 1.8 : 1.1}"/>`);
+    parts.push(`<rect x="${x}" y="${krY}" width="${colW}" height="34" rx="8" fill="${hdrBg}"/>`);
+    parts.push(`<rect x="${x}" y="${krY + 26}" width="${colW}" height="8" fill="${hdrBg}"/>`);
+    parts.push(`<text x="${x + 14}" y="${krY + 22}" fill="#ffffff" font-size="12.5" font-weight="800" font-family="${mono}">${escapeXml(kr.code)}</text>`);
+    parts.push(`<text x="${x + colW - 14}" y="${krY + 21}" fill="#ffffff" fill-opacity="0.88" font-size="10.5" font-weight="600" font-family="${sans}" text-anchor="end">${escapeXml(kr.owner)}</text>`);
+
+    // KR Metric Title
+    parts.push(renderWrapped(kr.metric, x + 14, krY + 56, colW - 28, 12.5, 18, t.navy, sans, 2, { weight: 700 }));
+
+    // Target & Progress Track Box
+    const progBoxY = krY + 92;
+    const progW = colW - 28;
+    const fillW = Math.max(8, snap4(((progW - 20) * clampedPct) / 100));
+    parts.push(`<rect x="${x + 14}" y="${progBoxY}" width="${progW}" height="52" rx="6" fill="${t.surface}" stroke="${t.border}" stroke-width="0.9"/>`);
+    parts.push(`<text x="${x + 24}" y="${progBoxY + 20}" fill="${t.muted}" font-size="9.5" font-weight="700" font-family="${sans}">목표</text>`);
+    parts.push(`<text x="${x + 54}" y="${progBoxY + 20}" fill="${t.navy}" font-size="11.5" font-weight="800" font-family="${mono}">${escapeXml(kr.target)}</text>`);
+    parts.push(`<text x="${x + 14 + progW - 10}" y="${progBoxY + 20}" fill="${barColor}" font-size="11.5" font-weight="800" font-family="${mono}" text-anchor="end">${clampedPct}%</text>`);
+    parts.push(`<rect x="${x + 24}" y="${progBoxY + 32}" width="${progW - 20}" height="8" rx="4" fill="${t.border}"/>`);
+    parts.push(`<rect x="${x + 24}" y="${progBoxY + 32}" width="${fillW}" height="8" rx="4" fill="${barColor}"/>`);
+
+    // Initiatives Section
+    parts.push(`<text x="${x + 14}" y="${krY + 168}" fill="${t.muted}" font-size="9.5" font-weight="700" font-family="${mono}">KEY INITIATIVES</text>`);
+    parts.push(`<line x1="${x + 14}" y1="${krY + 175}" x2="${x + colW - 14}" y2="${krY + 175}" stroke="${t.border}" stroke-width="0.9"/>`);
+
+    kr.initiatives.slice(0, 3).forEach((init, ii) => {
+      const iy = krY + 196 + ii * 34;
+      parts.push(`<rect x="${x + 14}" y="${iy - 7}" width="5" height="5" rx="1.5" fill="${hdrBg}"/>`);
+      parts.push(renderWrapped(init, x + 26, iy, colW - 42, 10.5, 14, t.ink, sans, 2));
+    });
+
+    bboxes.push({
+      id: `okr-kr-${idx}`,
+      kind: "card",
+      x,
+      y: krY,
+      w: colW,
+      h: krH,
+      label: `${kr.code} ${kr.owner}`,
+      fontSize: 12.5,
+      focal: isFocal,
     });
   });
 

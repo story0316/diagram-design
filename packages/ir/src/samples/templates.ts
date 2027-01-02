@@ -836,6 +836,16 @@ export const WAVE3_10_DECK: DeckIR = {
   ],
 };
 
+export const WAVE3_12_DECK: DeckIR = {
+  ...ENTERPRISE_17_SAMPLE_DECK,
+  title: "경영진 구조 4종 + 신규 전략·거버넌스 프레임 8종 컬렉션",
+  slides: [
+    ...WAVE3_10_DECK.slides,
+    WAVE3_TEMPLATES["stakeholder-matrix"],
+    WAVE3_TEMPLATES["okr-cascade"],
+  ],
+};
+
 export const EXECUTIVE_BOARD_DECK: DeckIR = {
   ...ENTERPRISE_17_SAMPLE_DECK,
   title: "이사회 보고서 완결팩 (표지 · 목차 · 핵심요약 · 전략 · 재무 · 거버넌스)",
@@ -867,6 +877,16 @@ export const MASTER_43_SAMPLE_DECK: DeckIR = {
     ...WAVE3_10_DECK.slides.slice(0, 4),
     ...MASTER_33_SAMPLE_DECK.slides,
     ...WAVE3_10_DECK.slides.slice(4),
+  ],
+};
+
+export const MASTER_45_SAMPLE_DECK: DeckIR = {
+  ...MASTER_33_SAMPLE_DECK,
+  title: "마스터 엔터프라이즈 · 경영전략 프레임워크 45종 풀 덱",
+  slides: [
+    ...WAVE3_12_DECK.slides.slice(0, 4),
+    ...MASTER_33_SAMPLE_DECK.slides,
+    ...WAVE3_12_DECK.slides.slice(4),
   ],
 };
 

@@ -16,7 +16,7 @@ import {
   DeckIRSchema,
   DIAGRAM_KINDS,
   EXECUTIVE_BOARD_DECK,
-  MASTER_43_SAMPLE_DECK,
+  MASTER_45_SAMPLE_DECK,
   resolveTheme,
   SlideSpecSchema,
   type DeckIR,
@@ -67,11 +67,11 @@ async function main(): Promise<void> {
     }
   }
 
-  // Verify aggregate Master 43, Executive Board, & MBA 12 decks
+  // Verify aggregate Master 45, Executive Board, & MBA 12 decks
   const mbaQa = validateDeck(CONSULTING_FRAMES_12_DECK);
   const boardQa = validateDeck(EXECUTIVE_BOARD_DECK);
-  const masterQa = validateDeck(MASTER_43_SAMPLE_DECK);
-  const masterPptx = await exportDeckToPptxBytes(MASTER_43_SAMPLE_DECK, { nativeCharts: true });
+  const masterQa = validateDeck(MASTER_45_SAMPLE_DECK);
+  const masterPptx = await exportDeckToPptxBytes(MASTER_45_SAMPLE_DECK, { nativeCharts: true });
 
   console.log(
     `\n  MBA 12-Framework Deck : ${CONSULTING_FRAMES_12_DECK.slides.length} slides | QA ${mbaQa.score}/100 (err=${mbaQa.errorCount}, warn=${mbaQa.warningCount})`,
@@ -80,7 +80,7 @@ async function main(): Promise<void> {
     `  Executive Board Deck  : ${EXECUTIVE_BOARD_DECK.slides.length} slides | QA ${boardQa.score}/100 (err=${boardQa.errorCount}, warn=${boardQa.warningCount})`,
   );
   console.log(
-    `  Master 43-Kind Deck   : ${MASTER_43_SAMPLE_DECK.slides.length} slides | QA ${masterQa.score}/100 | PPTX ${Math.round(masterPptx.byteLength / 1024)}KB`,
+    `  Master 45-Kind Deck   : ${MASTER_45_SAMPLE_DECK.slides.length} slides | QA ${masterQa.score}/100 | PPTX ${Math.round(masterPptx.byteLength / 1024)}KB`,
   );
 
   if (mbaQa.score < 100 || boardQa.score < 100 || masterQa.score < 100) {

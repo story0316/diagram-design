@@ -51,6 +51,8 @@ const KIND_KEYWORDS: Array<{ kind: DiagramKind; keywords: string[]; label: strin
   { kind: "three-horizons", keywords: ["3 horizons", "three horizons", "3지평", "성장 지평"], label: "McKinsey 3 Horizons" },
   { kind: "vrio-matrix", keywords: ["vrio", "핵심역량"], label: "VRIO 핵심역량 분석" },
   { kind: "fishbone-ishikawa", keywords: ["fishbone", "ishikawa", "피시본", "생선뼈", "근본원인"], label: "Ishikawa 피시본" },
+  { kind: "stakeholder-matrix", keywords: ["이해관계자", "stakeholder", "파워 관심도", "power interest"], label: "이해관계자 매트릭스" },
+  { kind: "okr-cascade", keywords: ["okr", "목표 핵심결과", "캐스케이딩", "cascade"], label: "OKR 전략 캐스케이딩" },
 ];
 
 /**

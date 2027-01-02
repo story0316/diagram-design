@@ -57,7 +57,9 @@ import {
   renderKanoModelPptx,
   renderKraljicMatrixPptx,
   renderLeanCanvasPptx,
+  renderOkrCascadePptx,
   renderSectionDividerPptx,
+  renderStakeholderMatrixPptx,
   renderThreeHorizonsPptx,
   renderVrioMatrixPptx,
 } from "./pptx-wave3.js";
@@ -1061,6 +1063,12 @@ export function buildPptxPresentation(
         break;
       case "fishbone-ishikawa":
         renderFishboneIshikawaPptx(slide, spec.data, tokens, helpers);
+        break;
+      case "stakeholder-matrix":
+        renderStakeholderMatrixPptx(slide, spec.data, tokens, helpers);
+        break;
+      case "okr-cascade":
+        renderOkrCascadePptx(slide, spec.data, tokens, helpers);
         break;
     }
 

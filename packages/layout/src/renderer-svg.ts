@@ -54,7 +54,9 @@ import {
   renderKanoModel,
   renderKraljicMatrix,
   renderLeanCanvas,
+  renderOkrCascade,
   renderSectionDivider,
+  renderStakeholderMatrix,
   renderThreeHorizons,
   renderVrioMatrix,
 } from "./renderer-svg-wave3.js";
@@ -1144,5 +1146,9 @@ export function renderSlideSvg(slide: SlideSpec, tokens: BrandTokens): RenderRes
       return renderVrioMatrix(slide.data, tokens, w, h);
     case "fishbone-ishikawa":
       return renderFishboneIshikawa(slide.data, tokens, w, h);
+    case "stakeholder-matrix":
+      return renderStakeholderMatrix(slide.data, tokens, w, h);
+    case "okr-cascade":
+      return renderOkrCascade(slide.data, tokens, w, h);
   }
 }

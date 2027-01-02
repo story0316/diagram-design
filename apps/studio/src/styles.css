@@ -4558,6 +4558,305 @@ html, body, #root {
   }
 }
 
+/* ==========================================================================
+   v4.5 Craft Polish: Gallery 16/7 & 1-Row Filter, SDE CRUD, Takeaways Accordion,
+   Storyboard Active Bar & Empty Search State
+   ========================================================================== */
+
+.gallery-subhero-v45 {
+  padding: 16px 22px;
+  gap: 10px;
+}
+
+.gallery-title-v45 {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 20px;
+  letter-spacing: -0.025em;
+}
+
+.subhero-count {
+  font-family: var(--ui-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ui-accent);
+  background: var(--ui-accent-soft);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.gallery-search-cluster {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.gallery-usecase-select {
+  height: 36px;
+  padding: 0 28px 0 11px;
+  border-radius: 9px;
+  border: 1px solid var(--ui-border-strong);
+  background: var(--ui-panel);
+  color: var(--ui-navy);
+  font-family: var(--ui-sans);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.gallery-usecase-select:hover,
+.gallery-usecase-select:focus {
+  border-color: var(--ui-accent);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--ui-accent-soft);
+}
+
+/* #11 Optimize Gallery thumbnail to 16/7 matching 1200x440 SVG diagrams */
+.gallery-thumb {
+  aspect-ratio: 16 / 7;
+  padding: 8px 10px;
+}
+
+.gallery-thumb-svg {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gallery-thumb-svg svg {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* #17 Compressed Gallery Card Metadata Row */
+.gallery-card-body {
+  padding: 11px 14px 13px;
+  gap: 4px;
+}
+
+.gallery-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gallery-card-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+.gallery-card-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.preset-tag-inline {
+  flex-shrink: 0;
+  font-size: 9.5px;
+  padding: 2px 6px;
+}
+
+.gallery-card-desc {
+  font-size: 11.5px;
+  line-height: 1.45;
+  margin-bottom: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gallery-card .gallery-quiet-actions {
+  opacity: 0.72;
+  transition: opacity 0.14s ease;
+}
+
+.gallery-card:hover .gallery-quiet-actions {
+  opacity: 1;
+}
+
+/* #23 SlideDataEditor Object-Array CRUD & Reorder Controls */
+.sde-card-head-row {
+  display: flex;
+  align-items: center;
+  background: var(--ui-surface);
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.sde-card-head-row .sde-card-head {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+}
+
+.sde-card-add-btn {
+  margin-right: 8px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.sde-subcard-head-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 6px;
+}
+
+.sde-subcard-head-row .sde-subcard-head {
+  flex: 1;
+  min-width: 0;
+}
+
+.sde-subcard-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+}
+
+.sde-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.sde-row-btn {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  border: 1px solid var(--ui-border);
+  background: #ffffff;
+  color: var(--ui-muted);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.sde-row-btn:hover {
+  border-color: var(--ui-accent);
+  color: var(--ui-accent);
+  background: var(--ui-accent-soft);
+}
+
+.sde-row-btn.danger:hover {
+  border-color: #dc2626;
+  color: #dc2626;
+  background: #fef2f2;
+}
+
+/* #18 Collapsible Takeaways Accordion in Studio Design Tab */
+.takeaway-accordion-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--ui-border-strong);
+  background: var(--ui-surface);
+  color: var(--ui-navy);
+  font-family: var(--ui-sans);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.takeaway-accordion-trigger:hover {
+  border-color: var(--ui-accent);
+  background: var(--ui-accent-soft);
+}
+
+.takeaway-accordion-meta {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--ui-muted);
+}
+
+/* #24 Storyboard Active Left Accent Bar & Empty Search State */
+.slide-item {
+  position: relative;
+}
+
+.slide-item.active::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: 8px;
+  bottom: 24px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--ui-accent);
+}
+
+.storyboard-empty {
+  padding: 20px 12px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: var(--ui-muted);
+  font-size: 11.5px;
+  border: 1px dashed var(--ui-border-strong);
+  border-radius: 9px;
+  background: var(--ui-surface);
+}
+
+.storyboard-empty-reset {
+  font-family: var(--ui-sans);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--ui-border-strong);
+  background: #ffffff;
+  color: var(--ui-navy);
+  cursor: pointer;
+}
+
+.storyboard-empty-reset:hover {
+  border-color: var(--ui-accent);
+  color: var(--ui-accent);
+}
+
+@media (max-width: 640px) {
+  .gallery-subhero-v45 {
+    padding: 14px 16px;
+  }
+  .gallery-search-cluster {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .gallery-usecase-select,
+  .gallery-search {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

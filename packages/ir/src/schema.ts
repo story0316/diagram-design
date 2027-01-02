@@ -23,7 +23,9 @@ import {
   KanoModelDataSchema,
   KraljicMatrixDataSchema,
   LeanCanvasDataSchema,
+  OkrCascadeDataSchema,
   SectionDividerDataSchema,
+  StakeholderMatrixDataSchema,
   ThreeHorizonsDataSchema,
   VrioMatrixDataSchema,
 } from "./schema-wave3.js";
@@ -885,6 +887,14 @@ export const SlideSpecSchema = z.discriminatedUnion("kind", [
     kind: z.literal("fishbone-ishikawa"),
     data: FishboneIshikawaDataSchema,
   }),
+  SlideBaseSchema.extend({
+    kind: z.literal("stakeholder-matrix"),
+    data: StakeholderMatrixDataSchema,
+  }),
+  SlideBaseSchema.extend({
+    kind: z.literal("okr-cascade"),
+    data: OkrCascadeDataSchema,
+  }),
 ]);
 
 export type SlideSpec = z.infer<typeof SlideSpecSchema>;
@@ -949,6 +959,8 @@ export const DIAGRAM_KINDS: ReadonlyArray<{
   { kind: "three-horizons", label: "McKinsey 3 Horizons", description: "H1 방어·H2 스케일업·H3 미래옵션 성장지평", category: "consulting", group: "strategy", useCase: "중장기 성장지평" },
   { kind: "vrio-matrix", label: "VRIO 핵심역량 분석", description: "가치·희소·모방난이·조직화 경쟁우위 판정", category: "consulting", group: "strategy", useCase: "핵심역량 평가" },
   { kind: "fishbone-ishikawa", label: "Ishikawa 피시본 (6M)", description: "6대 영역 근본원인 구조화 다이어그램", category: "consulting", group: "org", useCase: "근본원인 분석" },
+  { kind: "stakeholder-matrix", label: "이해관계자 매트릭스", description: "권력×관심도 4분면별 변화관리·소통 전략", category: "consulting", group: "org", useCase: "거버넌스·실행" },
+  { kind: "okr-cascade", label: "OKR 전략 캐스케이딩", description: "전사 Objective → 핵심결과(KR) → 실행과제 정렬", category: "consulting", group: "strategy", useCase: "이사회 보고" },
 ];
 
 export const DeckIRSchema = z.object({

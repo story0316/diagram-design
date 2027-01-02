@@ -8,7 +8,9 @@ import type {
   KanoModelData,
   KraljicMatrixData,
   LeanCanvasData,
+  OkrCascadeData,
   SectionDividerData,
+  StakeholderMatrixData,
   ThreeHorizonsData,
   VrioMatrixData,
 } from "@diagram-design/ir";
@@ -416,6 +418,116 @@ export function renderFishboneIshikawaPptx(
     h.addBox(slide, x, y, 276, 30, { fill: cat.focal ? t.alert : t.navy });
     h.addText(slide, cat.name, x + 12, y + 4, 252, 22, { size: 10, color: "#ffffff", bold: true });
     h.addText(slide, cat.causes.map((c) => `• ${c}`).join("\n"), x + 12, y + 36, 252, 124, {
+      size: 9,
+      color: t.ink,
+      valign: "top",
+    });
+  });
+}
+
+export function renderStakeholderMatrixPptx(
+  slide: PptxSlide,
+  data: StakeholderMatrixData,
+  t: BrandTokens,
+  h: PptxHelpers,
+): void {
+  const quads = [
+    { q: data.keepSatisfied, x: 84, y: 20, headerColor: t.navy },
+    { q: data.manageClosely, x: 644, y: 20, headerColor: t.accent },
+    { q: data.monitor, x: 84, y: 224, headerColor: t.muted },
+    { q: data.keepInformed, x: 644, y: 224, headerColor: t.positive },
+  ];
+  const stanceTag: Record<"supportive" | "neutral" | "resistant", string> = {
+    supportive: "지지",
+    neutral: "중립",
+    resistant: "저항",
+  };
+  h.addText(slide, "영향력 · 권력\n(Power ↑)", 8, 160, 68, 96, {
+    size: 8.5,
+    color: t.navy,
+    bold: true,
+    align: "center",
+    valign: "middle",
+  });
+  quads.forEach(({ q, x, y, headerColor }) => {
+    const isFocal = Boolean(q.focal);
+    h.addBox(slide, x, y, 540, 188, {
+      fill: isFocal ? t.accentTint : t.paper,
+      line: isFocal ? t.accent : t.border,
+      linePt: isFocal ? 1.8 : 1,
+      radius: true,
+    });
+    h.addBox(slide, x, y, 540, 32, { fill: headerColor });
+    h.addText(slide, q.title, x + 12, y + 4, 516, 24, { size: 10.5, color: "#ffffff", bold: true });
+    h.addText(slide, q.strategy, x + 12, y + 36, 516, 22, { size: 8.5, color: t.muted });
+    const body = q.stakeholders
+      .map((s) => `• ${s.name} (${s.role})  [${stanceTag[s.stance]}]`)
+      .join("\n");
+    h.addText(slide, body, x + 12, y + 64, 516, 114, { size: 9, color: t.ink, valign: "top" });
+  });
+  h.addText(slide, "관심도 · 참여도 (Interest →)", 84, 416, 1100, 20, {
+    size: 8.5,
+    color: t.navy,
+    bold: true,
+    align: "center",
+  });
+}
+
+export function renderOkrCascadePptx(
+  slide: PptxSlide,
+  data: OkrCascadeData,
+  t: BrandTokens,
+  h: PptxHelpers,
+): void {
+  // Top Company Objective banner
+  h.addBox(slide, 20, 12, 1160, 84, { fill: t.navy, radius: true });
+  h.addBox(slide, 20, 12, 1160, 5, { fill: t.accent });
+  h.addText(slide, `OBJECTIVE  ·  ${data.companyObjective.period}  |  ${data.companyObjective.owner}`, 36, 22, 1128, 20, {
+    size: 9,
+    color: t.accentTint,
+    bold: true,
+    mono: true,
+  });
+  h.addText(slide, data.companyObjective.title, 36, 46, 1128, 40, {
+    size: 13.5,
+    color: "#ffffff",
+    bold: true,
+    valign: "middle",
+  });
+
+  // Key Result Columns
+  const krs = data.keyResults;
+  const gap = 16;
+  const colW = snap4((1160 - gap * (krs.length - 1)) / krs.length);
+  krs.forEach((kr, idx) => {
+    const x = snap4(20 + idx * (colW + gap));
+    const isFocal = Boolean(kr.focal);
+    const hdrColor = isFocal ? t.accent : t.navy;
+    h.addBox(slide, x, 132, colW, 296, {
+      fill: isFocal ? t.accentTint : t.paper,
+      line: isFocal ? t.accent : t.border,
+      linePt: isFocal ? 1.8 : 1,
+      radius: true,
+    });
+    h.addBox(slide, x, 132, colW, 34, { fill: hdrColor });
+    h.addText(slide, `${kr.code}  ·  ${kr.owner}`, x + 12, 137, colW - 24, 24, {
+      size: 9.5,
+      color: "#ffffff",
+      bold: true,
+    });
+    h.addText(slide, kr.metric, x + 12, 174, colW - 24, 48, {
+      size: 10.5,
+      color: t.navy,
+      bold: true,
+      valign: "top",
+    });
+    h.addText(slide, `목표: ${kr.target}   (${kr.progress}%)`, x + 12, 226, colW - 24, 24, {
+      size: 9.5,
+      color: hdrColor,
+      bold: true,
+      mono: true,
+    });
+    h.addText(slide, kr.initiatives.map((it) => `• ${it}`).join("\n\n"), x + 12, 260, colW - 24, 158, {
       size: 9,
       color: t.ink,
       valign: "top",
