@@ -112,9 +112,9 @@ export const WAVE3_TEMPLATES: Record<Wave3Kind, SlideSpec> = {
         answer: "전사 단일 레이크하우스(SSOT) 구축 + AI 플랫폼·ESS 2대 성장축 집중 투자로 수익 구조 혁신",
       },
       pillars: [
-        { title: "1. 데이터·AI 기반 구축", impact: "연 +95억 절감", detail: "ERP·MES·CRM 표준 연동 및 AI 코파일럿 전사 확산", focal: true },
-        { title: "2. 2대 성장축 집중 투자", impact: "ARR 비중 25%", detail: "GE 9-Box 기반 CapEx 68%를 AI 플랫폼·ESS에 재배분" },
-        { title: "3. 실행 거버넌스 내재화", impact: "QA 100 · 보안 0건", detail: "CEO 직속 DX 추진단·RACI 단일책임·Stage-Gate 운영" },
+        { title: "데이터·AI 기반 구축", impact: "연 +95억 절감", detail: "ERP·MES·CRM 표준 연동 및 AI 코파일럿 전사 확산", focal: true },
+        { title: "2대 성장축 집중 투자", impact: "ARR 비중 25%", detail: "GE 9-Box 기반 CapEx 68%를 AI 플랫폼·ESS에 재배분" },
+        { title: "실행 거버넌스 내재화", impact: "QA 100 · 보안 0건", detail: "CEO 직속 DX 추진단·RACI 단일책임·Stage-Gate 운영" },
       ],
     },
   },
