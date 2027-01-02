@@ -155,7 +155,8 @@ export function renderGeMcKinsey9Box(
   }
   parts.push(`<rect x="${gridX}" y="${gridY}" width="${gridW}" height="${gridH}" fill="none" stroke="${t.navy}" stroke-width="1.6"/>`);
 
-  // Plot business unit bubbles (4px snapped with legible pill badges)
+  // Plot business unit bubbles (4px snapped with deterministic pill repulsion so labels never collide)
+  const placedPills: Array<{ x: number; y: number; w: number; h: number }> = [];
   for (const unit of data.units) {
     // strength 3.0 = left (col 0), 0.1 = right (col 2)
     const nx = (3 - unit.strength) / 3;
@@ -166,12 +167,26 @@ export function renderGeMcKinsey9Box(
     const fill = unit.zone === "invest" ? t.accent : unit.zone === "select" ? t.navy : t.alert;
     const pillW = 104;
     const pillH = 20;
-    const pillX = snap4(bx - pillW / 2);
-    const pillY = snap4(by + r - 4);
+    let pillX = snap4(Math.max(gridX + 4, Math.min(gridX + gridW - pillW - 4, bx - pillW / 2)));
+    let pillY = snap4(by + r - 2);
+    for (const prev of placedPills) {
+      const xOverlap = pillX < prev.x + prev.w + 8 && pillX + pillW + 8 > prev.x;
+      const yOverlap = pillY < prev.y + prev.h + 6 && pillY + pillH + 6 > prev.y;
+      if (xOverlap && yOverlap) {
+        // Prefer nudging pill right/down or above bubble cleanly
+        const aboveY = snap4(by - r - pillH - 4);
+        if (aboveY >= gridY + 4) {
+          pillY = aboveY;
+        } else {
+          pillY = snap4(prev.y + prev.h + 8);
+        }
+      }
+    }
+    placedPills.push({ x: pillX, y: pillY, w: pillW, h: pillH });
     parts.push(`<circle cx="${bx}" cy="${by}" r="${r}" fill="${fill}" fill-opacity="0.92" stroke="#ffffff" stroke-width="2"/>`);
     parts.push(`<text x="${bx}" y="${by + 4}" fill="#ffffff" font-size="9.5" font-weight="700" font-family="${mono}" text-anchor="middle">${escapeXml(unit.revenueLabel)}</text>`);
     parts.push(`<rect x="${pillX}" y="${pillY}" width="${pillW}" height="${pillH}" rx="4" fill="${t.paper}" stroke="${fill}" stroke-width="1"/>`);
-    parts.push(`<text x="${bx}" y="${pillY + 14}" fill="${t.navy}" font-size="10" font-weight="700" font-family="${sans}" text-anchor="middle">${escapeXml(unit.name)}</text>`);
+    parts.push(`<text x="${pillX + pillW / 2}" y="${pillY + 14}" fill="${t.navy}" font-size="10" font-weight="700" font-family="${sans}" text-anchor="middle">${escapeXml(unit.name)}</text>`);
     bboxes.push({ id: unit.id, kind: "card", x: pillX, y: pillY, w: pillW, h: pillH, label: unit.name, fontSize: 10 });
   }
 
@@ -609,7 +624,7 @@ export function renderBusinessModelCanvas(
     block.items.forEach((it, idx) => {
       const iy = y + 42 + idx * step;
       parts.push(`<circle cx="${x + 12}" cy="${iy - 3}" r="2.2" fill="${block.focal ? t.accent : t.navy}"/>`);
-      parts.push(renderWrappedLines(it, x + 20, iy, bw - 28, 10, 12.5, t.ink, sans, 2));
+      parts.push(renderWrappedLines(it, x + 20, iy, bw - 38, 10, 12.5, t.ink, sans, 2));
     });
 
     bboxes.push({ id, kind: "card", x, y, w: bw, h: bh, label: block.title, fontSize: 11, focal: block.focal });

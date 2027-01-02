@@ -15,7 +15,21 @@ import {
   SwotMatrixDataSchema,
 } from "./schema-consulting-frames.js";
 
+import {
+  AgendaSlideDataSchema,
+  CoverSlideDataSchema,
+  ExecSummaryDataSchema,
+  FishboneIshikawaDataSchema,
+  KanoModelDataSchema,
+  KraljicMatrixDataSchema,
+  LeanCanvasDataSchema,
+  SectionDividerDataSchema,
+  ThreeHorizonsDataSchema,
+  VrioMatrixDataSchema,
+} from "./schema-wave3.js";
+
 export * from "./schema-consulting-frames.js";
+export * from "./schema-wave3.js";
 
 export const SlideChromeSchema = z.object({
   kicker: z.string().min(1),
@@ -33,6 +47,7 @@ export const SlideChromeSchema = z.object({
     .optional(),
   source: z.string().optional(),
   note: z.string().optional(),
+  speakerNotes: z.string().optional(),
   pageNumber: z.string().optional(),
 });
 
@@ -830,50 +845,110 @@ export const SlideSpecSchema = z.discriminatedUnion("kind", [
     kind: z.literal("customer-journey"),
     data: CustomerJourneyDataSchema,
   }),
+  SlideBaseSchema.extend({
+    kind: z.literal("cover-slide"),
+    data: CoverSlideDataSchema,
+  }),
+  SlideBaseSchema.extend({
+    kind: z.literal("agenda-slide"),
+    data: AgendaSlideDataSchema,
+  }),
+  SlideBaseSchema.extend({
+    kind: z.literal("section-divider"),
+    data: SectionDividerDataSchema,
+  }),
+  SlideBaseSchema.extend({
+    kind: z.literal("exec-summary"),
+    data: ExecSummaryDataSchema,
+  }),
+  SlideBaseSchema.extend({
+    kind: z.literal("kano-model"),
+    data: KanoModelDataSchema,
+  }),
+  SlideBaseSchema.extend({
+    kind: z.literal("kraljic-matrix"),
+    data: KraljicMatrixDataSchema,
+  }),
+  SlideBaseSchema.extend({
+    kind: z.literal("lean-canvas"),
+    data: LeanCanvasDataSchema,
+  }),
+  SlideBaseSchema.extend({
+    kind: z.literal("three-horizons"),
+    data: ThreeHorizonsDataSchema,
+  }),
+  SlideBaseSchema.extend({
+    kind: z.literal("vrio-matrix"),
+    data: VrioMatrixDataSchema,
+  }),
+  SlideBaseSchema.extend({
+    kind: z.literal("fishbone-ishikawa"),
+    data: FishboneIshikawaDataSchema,
+  }),
 ]);
 
 export type SlideSpec = z.infer<typeof SlideSpecSchema>;
 export type DiagramKind = SlideSpec["kind"];
+
+export type DiagramGroup =
+  | "strategy"
+  | "market"
+  | "org"
+  | "architecture"
+  | "data"
+  | "structure";
 
 export const DIAGRAM_KINDS: ReadonlyArray<{
   kind: DiagramKind;
   label: string;
   description: string;
   category: "consulting" | "architecture" | "data";
+  group: DiagramGroup;
+  useCase: string;
 }> = [
-  { kind: "as-is-to-be", label: "As-Is → To-Be", description: "현행 병목과 목표 플랫폼 대비", category: "consulting" },
-  { kind: "quadrant", label: "2×2 포트폴리오", description: "우선순위 매트릭스 및 투자 배분", category: "consulting" },
-  { kind: "roadmap-waterfall", label: "로드맵 & Waterfall", description: "단계별 추진계획 및 손익 브리지", category: "consulting" },
-  { kind: "value-chain", label: "가치사슬 (Value Chain)", description: "지원·본원적 활동과 마진 매핑", category: "consulting" },
-  { kind: "issue-tree", label: "MECE 로직트리", description: "목표 분해 및 조직별 KPI 연결", category: "consulting" },
-  { kind: "harvey-matrix", label: "Harvey Ball 대안평가", description: "가중 기준별 최적 대안 비교", category: "consulting" },
-  { kind: "architecture", label: "시스템 아키텍처", description: "존·노드·직교 커넥터 토폴로지", category: "architecture" },
-  { kind: "flowchart", label: "프로세스 플로우차트", description: "의사결정 분기 및 승인 흐름", category: "architecture" },
-  { kind: "sequence", label: "시퀀스 다이어그램", description: "시스템 간 시간순 메시지 흐름", category: "architecture" },
-  { kind: "gantt", label: "간트 일정표 (Gantt)", description: "워크스트림별 일정·마일스톤", category: "data" },
-  { kind: "org-chart", label: "거버넌스 조직도", description: "추진단·본부·CoE 역할 계층", category: "consulting" },
-  { kind: "bar-chart", label: "데이터 막대 차트", description: "CSV 바인딩 성과·KPI 비교", category: "data" },
-  { kind: "loop", label: "플라이휠 루프 (Loop)", description: "중앙 공유 허브 선순환 구조", category: "consulting" },
-  { kind: "timeline", label: "마일스톤 타임라인", description: "단계별 핵심 관문과 KPI 로드맵", category: "consulting" },
-  { kind: "funnel", label: "전환 퍼널 (Funnel)", description: "단계별 전환율·이탈 병목 분석", category: "data" },
-  { kind: "swimlane", label: "부서 간 스윔레인", description: "조직 레인별 역할·핸드오프 프로세스", category: "architecture" },
-  { kind: "kpi-dashboard", label: "경영진 KPI 스코어카드", description: "핵심 지표 타일·목표 달성률 대시보드", category: "data" },
-  { kind: "comparison-table", label: "경쟁·대안 비교표", description: "기능·비용·보안 체크 매트릭스", category: "consulting" },
-  { kind: "risk-heatmap", label: "리스크 히트맵 (3×3)", description: "발생가능성×영향도 리스크·대응안", category: "consulting" },
-  { kind: "pyramid-hierarchy", label: "전략 피라미드", description: "비전·전략·실행·기반 계층 구조", category: "consulting" },
-  { kind: "venn-synergy", label: "시너지 벤다이어그램", description: "핵심 역량 교집합·융합 가치 도식", category: "consulting" },
-  { kind: "swot-matrix", label: "SWOT & TOWS 분석", description: "강점·약점·기회·위협 및 교차 대응전략", category: "consulting" },
-  { kind: "ge-mckinsey-9box", label: "GE-McKinsey 9-Box", description: "시장매력도×사업경쟁력 3×3 포트폴리오", category: "consulting" },
-  { kind: "porter-five-forces", label: "Porter 5 Forces", description: "산업 경쟁강도·진입·대체·교섭력 구조", category: "consulting" },
-  { kind: "ansoff-matrix", label: "Ansoff 성장 매트릭스", description: "시장침투·제품개발·시장개척·다각화", category: "consulting" },
-  { kind: "bcg-growth-share", label: "BCG 성장-점유율 매트릭스", description: "Star·Cash Cow·Question Mark·Dog", category: "consulting" },
-  { kind: "mckinsey-7s", label: "McKinsey 7S 조직정렬", description: "공유가치 중심 Hard S·Soft S 연계 진단", category: "consulting" },
-  { kind: "pestel-analysis", label: "PESTEL 거시환경 분석", description: "정치·경제·사회·기술·환경·법률 6대 동인", category: "consulting" },
-  { kind: "business-model-canvas", label: "비즈니스 모델 캔버스 (BMC)", description: "Osterwalder 9블록 사업모델 설계도", category: "consulting" },
-  { kind: "balanced-scorecard", label: "Balanced Scorecard (BSC)", description: "재무·고객·프로세스·학습 4대 관점 전략지도", category: "consulting" },
-  { kind: "errc-grid", label: "블루오션 ERRC 그리드", description: "제거·감소·증가·창조 4액션 가치혁신", category: "consulting" },
-  { kind: "raci-matrix", label: "RACI 역할 책임표", description: "산출물별 실행(R)·책임(A)·협의(C)·공유(I)", category: "consulting" },
-  { kind: "customer-journey", label: "고객 여정 지도 (CJM)", description: "단계별 접점·감정곡선·페인포인트·기회", category: "consulting" },
+  { kind: "cover-slide", label: "보고서 표지 (Cover)", description: "임원 보고서 메인 타이틀·핵심 수치 요약", category: "consulting", group: "structure", useCase: "임원 보고 오프닝" },
+  { kind: "agenda-slide", label: "보고서 목차 (Agenda)", description: "장별 흐름·페이지 범위·핵심 챕터 강조", category: "consulting", group: "structure", useCase: "보고서 구성 안내" },
+  { kind: "section-divider", label: "섹션 간지 (Divider)", description: "챕터 전환 및 핵심 질문 3가지 제시", category: "consulting", group: "structure", useCase: "챕터 전환" },
+  { kind: "exec-summary", label: "임원 요약 (SCQA)", description: "핵심 결론·재무 효과·3대 실행축 1장 요약", category: "consulting", group: "structure", useCase: "이사회 1장 요약" },
+  { kind: "as-is-to-be", label: "As-Is → To-Be", description: "현행 병목과 목표 플랫폼 대비", category: "consulting", group: "strategy", useCase: "현황 진단" },
+  { kind: "quadrant", label: "2×2 포트폴리오", description: "우선순위 매트릭스 및 투자 배분", category: "consulting", group: "strategy", useCase: "우선순위 선정" },
+  { kind: "roadmap-waterfall", label: "로드맵 & Waterfall", description: "단계별 추진계획 및 손익 브리지", category: "consulting", group: "data", useCase: "재무 효과 입증" },
+  { kind: "value-chain", label: "가치사슬 (Value Chain)", description: "지원·본원적 활동과 마진 매핑", category: "consulting", group: "strategy", useCase: "원가·가치 분석" },
+  { kind: "issue-tree", label: "MECE 로직트리", description: "목표 분해 및 조직별 KPI 연결", category: "consulting", group: "strategy", useCase: "문제 구조 분해" },
+  { kind: "harvey-matrix", label: "Harvey Ball 대안평가", description: "가중 기준별 최적 대안 비교", category: "consulting", group: "strategy", useCase: "의사결정 대안 비교" },
+  { kind: "architecture", label: "시스템 아키텍처", description: "존·노드·직교 커넥터 토폴로지", category: "architecture", group: "architecture", useCase: "IT 구조 설계" },
+  { kind: "flowchart", label: "프로세스 플로우차트", description: "의사결정 분기 및 승인 흐름", category: "architecture", group: "architecture", useCase: "업무 흐름 설계" },
+  { kind: "sequence", label: "시퀀스 다이어그램", description: "시스템 간 시간순 메시지 흐름", category: "architecture", group: "architecture", useCase: "API 연동 설계" },
+  { kind: "gantt", label: "간트 일정표 (Gantt)", description: "워크스트림별 일정·마일스톤", category: "data", group: "data", useCase: "일정·마일스톤 관리" },
+  { kind: "org-chart", label: "거버넌스 조직도", description: "추진단·본부·CoE 역할 계층", category: "consulting", group: "org", useCase: "조직·추진체계" },
+  { kind: "bar-chart", label: "데이터 막대 차트", description: "CSV 바인딩 성과·KPI 비교", category: "data", group: "data", useCase: "정량 성과 비교" },
+  { kind: "loop", label: "플라이휠 루프 (Loop)", description: "중앙 공유 허브 선순환 구조", category: "consulting", group: "market", useCase: "성장 선순환" },
+  { kind: "timeline", label: "마일스톤 타임라인", description: "단계별 핵심 관문과 KPI 로드맵", category: "consulting", group: "org", useCase: "중장기 로드맵" },
+  { kind: "funnel", label: "전환 퍼널 (Funnel)", description: "단계별 전환율·이탈 병목 분석", category: "data", group: "data", useCase: "전환 병목 분석" },
+  { kind: "swimlane", label: "부서 간 스윔레인", description: "조직 레인별 역할·핸드오프 프로세스", category: "architecture", group: "architecture", useCase: "부서 협업 프로세스" },
+  { kind: "kpi-dashboard", label: "경영진 KPI 스코어카드", description: "핵심 지표 타일·목표 달성률 대시보드", category: "data", group: "data", useCase: "KPI 성과 점검" },
+  { kind: "comparison-table", label: "경쟁·대안 비교표", description: "기능·비용·보안 체크 매트릭스", category: "consulting", group: "market", useCase: "경쟁사 비교" },
+  { kind: "risk-heatmap", label: "리스크 히트맵 (3×3)", description: "발생가능성×영향도 리스크·대응안", category: "consulting", group: "org", useCase: "리스크 통제" },
+  { kind: "pyramid-hierarchy", label: "전략 피라미드", description: "비전·전략·실행·기반 계층 구조", category: "consulting", group: "strategy", useCase: "비전·전략 정렬" },
+  { kind: "venn-synergy", label: "시너지 벤다이어그램", description: "핵심 역량 교집합·융합 가치 도식", category: "consulting", group: "strategy", useCase: "융합 시너지" },
+  { kind: "swot-matrix", label: "SWOT & TOWS 분석", description: "강점·약점·기회·위협 및 교차 대응전략", category: "consulting", group: "strategy", useCase: "내외부 전략 진단" },
+  { kind: "ge-mckinsey-9box", label: "GE-McKinsey 9-Box", description: "시장매력도×사업경쟁력 3×3 포트폴리오", category: "consulting", group: "strategy", useCase: "사업 포트폴리오" },
+  { kind: "porter-five-forces", label: "Porter 5 Forces", description: "산업 경쟁강도·진입·대체·교섭력 구조", category: "consulting", group: "market", useCase: "산업 경쟁 분석" },
+  { kind: "ansoff-matrix", label: "Ansoff 성장 매트릭스", description: "시장침투·제품개발·시장개척·다각화", category: "consulting", group: "strategy", useCase: "성장 전략" },
+  { kind: "bcg-growth-share", label: "BCG 성장-점유율 매트릭스", description: "Star·Cash Cow·Question Mark·Dog", category: "consulting", group: "strategy", useCase: "현금흐름 포트폴리오" },
+  { kind: "mckinsey-7s", label: "McKinsey 7S 조직정렬", description: "공유가치 중심 Hard S·Soft S 연계 진단", category: "consulting", group: "org", useCase: "조직 정렬 진단" },
+  { kind: "pestel-analysis", label: "PESTEL 거시환경 분석", description: "정치·경제·사회·기술·환경·법률 6대 동인", category: "consulting", group: "market", useCase: "거시환경 분석" },
+  { kind: "business-model-canvas", label: "비즈니스 모델 캔버스 (BMC)", description: "Osterwalder 9블록 사업모델 설계도", category: "consulting", group: "market", useCase: "신사업 모델 설계" },
+  { kind: "balanced-scorecard", label: "Balanced Scorecard (BSC)", description: "재무·고객·프로세스·학습 4대 관점 전략지도", category: "consulting", group: "org", useCase: "전략 KPI 정렬" },
+  { kind: "errc-grid", label: "블루오션 ERRC 그리드", description: "제거·감소·증가·창조 4액션 가치혁신", category: "consulting", group: "market", useCase: "가치 혁신" },
+  { kind: "raci-matrix", label: "RACI 역할 책임표", description: "산출물별 실행(R)·책임(A)·협의(C)·공유(I)", category: "consulting", group: "org", useCase: "책임·권한 정의" },
+  { kind: "customer-journey", label: "고객 여정 지도 (CJM)", description: "단계별 접점·감정곡선·페인포인트·기회", category: "consulting", group: "market", useCase: "고객 경험 개선" },
+  { kind: "kano-model", label: "Kano 고객만족 모델", description: "기본·성능·매력 3곡선 기반 기능 우선순위", category: "consulting", group: "market", useCase: "제품 우선순위" },
+  { kind: "kraljic-matrix", label: "Kraljic 구매 매트릭스", description: "공급리스크×수익영향 4분면 조달 전략", category: "consulting", group: "strategy", useCase: "구매·SCM 전략" },
+  { kind: "lean-canvas", label: "Lean Canvas (9블록)", description: "문제·해결·UVP·핵심지표 신사업 검증 보드", category: "consulting", group: "market", useCase: "신사업 PMF 검증" },
+  { kind: "three-horizons", label: "McKinsey 3 Horizons", description: "H1 방어·H2 스케일업·H3 미래옵션 성장지평", category: "consulting", group: "strategy", useCase: "중장기 성장지평" },
+  { kind: "vrio-matrix", label: "VRIO 핵심역량 분석", description: "가치·희소·모방난이·조직화 경쟁우위 판정", category: "consulting", group: "strategy", useCase: "핵심역량 평가" },
+  { kind: "fishbone-ishikawa", label: "Ishikawa 피시본 (6M)", description: "6대 영역 근본원인 구조화 다이어그램", category: "consulting", group: "org", useCase: "근본원인 분석" },
 ];
 
 export const DeckIRSchema = z.object({

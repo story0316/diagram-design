@@ -46,6 +46,18 @@ import {
   renderRaciMatrix,
   renderSwotMatrix,
 } from "./renderer-svg-consulting-frames.js";
+import {
+  renderAgendaSlide,
+  renderCoverSlide,
+  renderExecSummary,
+  renderFishboneIshikawa,
+  renderKanoModel,
+  renderKraljicMatrix,
+  renderLeanCanvas,
+  renderSectionDivider,
+  renderThreeHorizons,
+  renderVrioMatrix,
+} from "./renderer-svg-wave3.js";
 
 export interface LayoutBox {
   id: string;
@@ -1112,5 +1124,25 @@ export function renderSlideSvg(slide: SlideSpec, tokens: BrandTokens): RenderRes
       return renderRaciMatrix(slide.data, tokens, w, h);
     case "customer-journey":
       return renderCustomerJourney(slide.data, tokens, w, h);
+    case "cover-slide":
+      return renderCoverSlide(slide.data, tokens, w, h);
+    case "agenda-slide":
+      return renderAgendaSlide(slide.data, tokens, w, h);
+    case "section-divider":
+      return renderSectionDivider(slide.data, tokens, w, h);
+    case "exec-summary":
+      return renderExecSummary(slide.data, tokens, w, h);
+    case "kano-model":
+      return renderKanoModel(slide.data, tokens, w, h);
+    case "kraljic-matrix":
+      return renderKraljicMatrix(slide.data, tokens, w, h);
+    case "lean-canvas":
+      return renderLeanCanvas(slide.data, tokens, w, h);
+    case "three-horizons":
+      return renderThreeHorizons(slide.data, tokens, w, h);
+    case "vrio-matrix":
+      return renderVrioMatrix(slide.data, tokens, w, h);
+    case "fishbone-ishikawa":
+      return renderFishboneIshikawa(slide.data, tokens, w, h);
   }
 }

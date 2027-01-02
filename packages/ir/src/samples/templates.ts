@@ -1,6 +1,7 @@
 import type { DeckIR, DiagramKind, SlideSpec } from "../schema.js";
 import { CONSULTING_KR_SAMPLE_DECK } from "./consulting-kr-deck.js";
 import { CONSULTING_FRAME_TEMPLATES } from "./consulting-frames.js";
+import { WAVE3_TEMPLATES } from "./wave3-templates.js";
 
 const EXTRA_TEMPLATES: Record<
   | "flowchart"
@@ -743,7 +744,8 @@ export function createTemplateSlide(kind: DiagramKind, id?: string): SlideSpec {
   const src =
     fromBase ??
     EXTRA_TEMPLATES[kind as keyof typeof EXTRA_TEMPLATES] ??
-    CONSULTING_FRAME_TEMPLATES[kind as keyof typeof CONSULTING_FRAME_TEMPLATES];
+    CONSULTING_FRAME_TEMPLATES[kind as keyof typeof CONSULTING_FRAME_TEMPLATES] ??
+    WAVE3_TEMPLATES[kind as keyof typeof WAVE3_TEMPLATES];
   const copy = JSON.parse(JSON.stringify(src)) as SlideSpec;
   if (id) copy.id = id;
   return copy;
@@ -817,6 +819,38 @@ export const CONSULTING_FRAMES_12_DECK: DeckIR = {
   ],
 };
 
+export const WAVE3_10_DECK: DeckIR = {
+  ...ENTERPRISE_17_SAMPLE_DECK,
+  title: "경영진 보고서 구조 4종 + Wave 3 전략 프레임 6종 컬렉션",
+  slides: [
+    WAVE3_TEMPLATES["cover-slide"],
+    WAVE3_TEMPLATES["agenda-slide"],
+    WAVE3_TEMPLATES["section-divider"],
+    WAVE3_TEMPLATES["exec-summary"],
+    WAVE3_TEMPLATES["kano-model"],
+    WAVE3_TEMPLATES["kraljic-matrix"],
+    WAVE3_TEMPLATES["lean-canvas"],
+    WAVE3_TEMPLATES["three-horizons"],
+    WAVE3_TEMPLATES["vrio-matrix"],
+    WAVE3_TEMPLATES["fishbone-ishikawa"],
+  ],
+};
+
+export const EXECUTIVE_BOARD_DECK: DeckIR = {
+  ...ENTERPRISE_17_SAMPLE_DECK,
+  title: "이사회 보고서 완결팩 (표지 · 목차 · 핵심요약 · 전략 · 재무 · 거버넌스)",
+  slides: [
+    WAVE3_TEMPLATES["cover-slide"],
+    WAVE3_TEMPLATES["agenda-slide"],
+    WAVE3_TEMPLATES["exec-summary"],
+    CONSULTING_FRAME_TEMPLATES["swot-matrix"],
+    CONSULTING_FRAME_TEMPLATES["ge-mckinsey-9box"],
+    CONSULTING_KR_SAMPLE_DECK.slides[2],
+    CONSULTING_FRAME_TEMPLATES["raci-matrix"],
+    EXTRA_TEMPLATES["kpi-dashboard"],
+  ],
+};
+
 export const MASTER_33_SAMPLE_DECK: DeckIR = {
   ...MASTER_21_SAMPLE_DECK,
   title: "마스터 엔터프라이즈 · 경영전략 프레임워크 33종 풀 덱",
@@ -825,3 +859,125 @@ export const MASTER_33_SAMPLE_DECK: DeckIR = {
     ...CONSULTING_FRAMES_12_DECK.slides,
   ],
 };
+
+export const MASTER_43_SAMPLE_DECK: DeckIR = {
+  ...MASTER_33_SAMPLE_DECK,
+  title: "마스터 엔터프라이즈 · 경영전략 프레임워크 43종 풀 덱",
+  slides: [
+    ...WAVE3_10_DECK.slides.slice(0, 4),
+    ...MASTER_33_SAMPLE_DECK.slides,
+    ...WAVE3_10_DECK.slides.slice(4),
+  ],
+};
+
+export interface ConsultingPackPreset {
+  id: string;
+  label: string;
+  tag: string;
+  summary: string;
+  scqa: { s: string; c: string; q: string; a: string };
+  brief: string;
+  kinds: DiagramKind[];
+}
+
+export const CONSULTING_PACK_PRESETS: ConsultingPackPreset[] = [
+  {
+    id: "strategy-diagnosis",
+    label: "전사 전략 진단 팩",
+    tag: "5장 · SCQA",
+    summary: "외부환경(PESTEL) → 산업구조(5 Forces) → 내부역량(SWOT/VRIO) → 실행요약",
+    scqa: {
+      s: "기존 주력 사업의 시장 성숙과 글로벌 AI 경쟁 심화",
+      c: "원가 압박과 신규 고객 이탈로 영업이익률 2년 연속 하락",
+      q: "어디서 차별화 우위를 확보하고 자원을 재배분할 것인가?",
+      a: "고부가 AI·구독 영역 집중 투자 및 저수익 사업 단계적 효율화",
+    },
+    brief: "전사 중장기 전략 진단 및 성장 포트폴리오 재편\n- 영업이익 1,200억 -> 1,680억 성장\n- 외부 거시환경·산업경쟁력·핵심역량(VRIO) 진단\n- 전략 옵션 우선순위 및 24개월 실행 로드맵",
+    kinds: ["exec-summary", "pestel-analysis", "porter-five-forces", "swot-matrix", "vrio-matrix"],
+  },
+  {
+    id: "new-venture-bmc",
+    label: "신사업 기획 · BMC 팩",
+    tag: "5장 · 신사업",
+    summary: "린 캔버스 → 고객 니즈(Kano) → 비즈니스 모델(BMC) → 가치혁신(ERRC) → 3 Horizons",
+    scqa: {
+      s: "B2B 엔터프라이즈 AI 자동화 시장 연평균 34% 고성장",
+      c: "초기 PMF 검증 전 과도한 개발비 투입 리스크 존재",
+      q: "최소 리스크로 초기 유료 고객을 확보하고 확장할 모델은?",
+      a: "Kano 매력속성 중심 MVP 출시 및 SaaS 구독형 BMC 단계적 확산",
+    },
+    brief: "AI B2B 신사업 사업화 및 수익모델 설계\n- 초기 ARR 40억 -> 3년차 240억 달성\n- 고객 문제·린 캔버스·Kano 차별 기능 정의\n- ERRC 가치곡선 및 3 Horizons 성장 경로",
+    kinds: ["lean-canvas", "kano-model", "business-model-canvas", "errc-grid", "three-horizons"],
+  },
+  {
+    id: "portfolio-restructure",
+    label: "포트폴리오 구조조정 팩",
+    tag: "5장 · M&A/투자",
+    summary: "핵심요약 → GE 9-Box → BCG 매트릭스 → 재무 워터폴 → RACI 거버넌스",
+    scqa: {
+      s: "8개 사업부 전반에 자본·인력이 분산되어 투자 효율 저하",
+      c: "저성장·저수익 사업부가 전사 현금흐름의 35%를 잠식",
+      q: "어떤 사업에 집중 투자하고 어떤 사업을 매각·철수할 것인가?",
+      a: "상위 2개 핵심 성장축에 CAPEX 75% 집중, 하위 사업 구조조정 단행",
+    },
+    brief: "그룹 사업 포트폴리오 리밸런싱 및 자본 배분 전략\n- 전사 EBITDA 800억 -> 1,240억 개선\n- GE 9-Box · BCG 매트릭스 기반 투자/수확 의사결정\n- 구조조정 실행 RACI 및 분기별 KPI 추적",
+    kinds: ["exec-summary", "ge-mckinsey-9box", "bcg-growth-share", "roadmap-waterfall", "raci-matrix"],
+  },
+  {
+    id: "dx-isp-masterplan",
+    label: "DX · ISP 마스터플랜 팩",
+    tag: "6장 · IT/DX",
+    summary: "표지 → As-Is/To-Be → 목표 아키텍처 → 근본원인(Fishbone) → 간트 로드맵 → KPI",
+    scqa: {
+      s: "사일로화된 레거시 ERP/MES로 실시간 의사결정 불가",
+      c: "수작업 리포팅과 데이터 불일치로 연간 140억 원 기회손실 발생",
+      q: "최소 업무 중단으로 전사 AI-Native 데이터 플랫폼으로 전환하려면?",
+      a: "클라우드 Lakehouse 구축 및 3단계 마일스톤 기반 점진적 전환",
+    },
+    brief: "전사 데이터·AI 전환(DX) ISP 마스터플랜\n- 운영 효율화 연간 100억 -> 380억 순효익\n- 레거시 병목 진단(Fishbone) 및 목표 클라우드 아키텍처\n- 18개월 단계별 구축 로드맵 및 KPI 컨트롤타워",
+    kinds: ["cover-slide", "as-is-to-be", "architecture", "fishbone-ishikawa", "gantt", "kpi-dashboard"],
+  },
+  {
+    id: "board-brief",
+    label: "이사회 핵심 요약 팩",
+    tag: "5장 · 이사회",
+    summary: "표지 → 목차 → Executive Summary → 재무 임팩트 → KPI 대시보드",
+    scqa: {
+      s: "FY27 연간 경영계획 및 핵심 투자 안건 이사회 승인 필요",
+      c: "매크로 변동성 대비 투자 회수(ROI)와 리스크 통제 근거 요구",
+      q: "이사회가 즉시 승인할 수 있는 핵심 성과와 리스크 가드레일은?",
+      a: "투자 대비 순현재가치(NPV) +282억 확보 및 Stage-Gate 집행 통제",
+    },
+    brief: "FY27 이사회 정기 보고 — 핵심 전략 및 투자 승인 안건\n- 영업이익 1,400억 -> 1,820억 목표\n- 핵심 의사결정 안건·재무 브리지·전사 KPI 요약",
+    kinds: ["cover-slide", "agenda-slide", "exec-summary", "roadmap-waterfall", "kpi-dashboard"],
+  },
+];
+
+export function buildConsultingPackDeck(
+  presetId: string,
+  opts?: { theme?: DeckIR["theme"]; companyName?: string; maxSlides?: number },
+): DeckIR {
+  const preset = CONSULTING_PACK_PRESETS.find((p) => p.id === presetId) ?? CONSULTING_PACK_PRESETS[0];
+  const limit = opts?.maxSlides ? Math.max(3, Math.min(8, opts.maxSlides)) : preset.kinds.length;
+  const kinds = preset.kinds.slice(0, limit);
+  const slides = kinds.map((k, idx) => {
+    const s = createTemplateSlide(k, `pack-${preset.id}-${String(idx + 1).padStart(2, "0")}-${k}`);
+    if (s.chrome) {
+      s.chrome.pageNumber = String(idx + 1).padStart(2, "0");
+    }
+    return s;
+  });
+  return {
+    version: "1.0",
+    title: `${preset.label} — ${preset.summary.slice(0, 36)}`,
+    theme: opts?.theme ?? "consulting-kr",
+    master: {
+      companyName: opts?.companyName ?? "ENTERPRISE STRATEGY",
+      confidentiality: "대외비",
+      pptxFontFace: "Malgun Gothic",
+      footerRightPrefix: "EXECUTIVE DECK",
+    },
+    slides,
+  };
+}
+

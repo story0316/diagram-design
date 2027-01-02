@@ -41,6 +41,16 @@ const KIND_KEYWORDS: Array<{ kind: DiagramKind; keywords: string[]; label: strin
   { kind: "errc-grid", keywords: ["errc", "블루오션", "blue ocean", "제거 감소"], label: "블루오션 ERRC 그리드" },
   { kind: "raci-matrix", keywords: ["raci", "책임표", "역할 분담"], label: "RACI 역할 책임표" },
   { kind: "customer-journey", keywords: ["고객 여정", "customer journey", "cx", "여정 지도"], label: "고객 여정 지도" },
+  { kind: "cover-slide", keywords: ["표지", "커버", "cover"], label: "보고서 표지" },
+  { kind: "agenda-slide", keywords: ["목차", "아젠다", "agenda"], label: "보고서 목차" },
+  { kind: "section-divider", keywords: ["간지", "섹션", "divider"], label: "섹션 간지" },
+  { kind: "exec-summary", keywords: ["임원 요약", "요약", "scqa", "executive summary"], label: "임원 요약 (SCQA)" },
+  { kind: "kano-model", keywords: ["kano", "카노", "고객만족"], label: "Kano 고객만족 모델" },
+  { kind: "kraljic-matrix", keywords: ["kraljic", "크랄직", "구매 매트릭스"], label: "Kraljic 구매 매트릭스" },
+  { kind: "lean-canvas", keywords: ["lean canvas", "린 캔버스", "린캔버스"], label: "Lean Canvas" },
+  { kind: "three-horizons", keywords: ["3 horizons", "three horizons", "3지평", "성장 지평"], label: "McKinsey 3 Horizons" },
+  { kind: "vrio-matrix", keywords: ["vrio", "핵심역량"], label: "VRIO 핵심역량 분석" },
+  { kind: "fishbone-ishikawa", keywords: ["fishbone", "ishikawa", "피시본", "생선뼈", "근본원인"], label: "Ishikawa 피시본" },
 ];
 
 /**

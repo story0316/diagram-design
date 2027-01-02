@@ -49,6 +49,18 @@ import {
   renderRaciMatrixPptx,
   renderSwotMatrixPptx,
 } from "./pptx-consulting-frames.js";
+import {
+  renderAgendaSlidePptx,
+  renderCoverSlidePptx,
+  renderExecSummaryPptx,
+  renderFishboneIshikawaPptx,
+  renderKanoModelPptx,
+  renderKraljicMatrixPptx,
+  renderLeanCanvasPptx,
+  renderSectionDividerPptx,
+  renderThreeHorizonsPptx,
+  renderVrioMatrixPptx,
+} from "./pptx-wave3.js";
 
 type PptxInstance = InstanceType<typeof PptxGenJSModule>;
 type PptxSlide = ReturnType<PptxInstance["addSlide"]>;
@@ -1020,6 +1032,40 @@ export function buildPptxPresentation(
       case "customer-journey":
         renderCustomerJourneyPptx(slide, spec.data, tokens, helpers);
         break;
+      case "cover-slide":
+        renderCoverSlidePptx(slide, spec.data, tokens, helpers);
+        break;
+      case "agenda-slide":
+        renderAgendaSlidePptx(slide, spec.data, tokens, helpers);
+        break;
+      case "section-divider":
+        renderSectionDividerPptx(slide, spec.data, tokens, helpers);
+        break;
+      case "exec-summary":
+        renderExecSummaryPptx(slide, spec.data, tokens, helpers);
+        break;
+      case "kano-model":
+        renderKanoModelPptx(slide, spec.data, tokens, helpers);
+        break;
+      case "kraljic-matrix":
+        renderKraljicMatrixPptx(slide, spec.data, tokens, helpers);
+        break;
+      case "lean-canvas":
+        renderLeanCanvasPptx(slide, spec.data, tokens, helpers);
+        break;
+      case "three-horizons":
+        renderThreeHorizonsPptx(slide, spec.data, tokens, helpers);
+        break;
+      case "vrio-matrix":
+        renderVrioMatrixPptx(slide, spec.data, tokens, helpers);
+        break;
+      case "fishbone-ishikawa":
+        renderFishboneIshikawaPptx(slide, spec.data, tokens, helpers);
+        break;
+    }
+
+    if (spec.chrome?.speakerNotes && spec.chrome.speakerNotes.trim()) {
+      slide.addNotes(spec.chrome.speakerNotes.trim());
     }
   });
 
