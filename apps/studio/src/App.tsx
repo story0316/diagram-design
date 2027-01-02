@@ -166,6 +166,9 @@ export function App(): React.ReactElement {
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [dragSlideIdx, setDragSlideIdx] = useState<number | null>(null);
   const [showIrCode, setShowIrCode] = useState(false);
+  const [focusMode, setFocusMode] = useState(false);
+  const [presenting, setPresenting] = useState(false);
+  const [cmdFocused, setCmdFocused] = useState(false);
   const [nativeCharts, setNativeCharts] = useState(true);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [exportStatus, setExportStatus] = useState<string>("");
@@ -174,6 +177,7 @@ export function App(): React.ReactElement {
   const navigateTo = useCallback((nextView: PortalView) => {
     setView(nextView);
     setExportMenuOpen(false);
+    setPresenting(false);
     if (typeof window !== "undefined") {
       const targetHash = `#${nextView}`;
       if (window.location.hash !== targetHash) {
@@ -283,16 +287,33 @@ export function App(): React.ReactElement {
     return () => window.removeEventListener("mousedown", onPointerDown);
   }, [exportMenuOpen]);
 
-  // Global keyboard shortcuts (active in Studio view): Cmd/Ctrl+K, Cmd/Ctrl+Z, Alt+ArrowLeft/Right, Escape
+  // Global keyboard shortcuts (active in Studio view): Presentation, Cmd+\, Cmd+K, Cmd+Z, Alt+Arrow
   useEffect(() => {
     if (view !== "studio") return;
     const onKeyDown = (e: KeyboardEvent) => {
+      if (presenting) {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          setPresenting(false);
+        } else if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") {
+          e.preventDefault();
+          setActiveIdx((idx) => Math.min(deck.slides.length - 1, idx + 1));
+        } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+          e.preventDefault();
+          setActiveIdx((idx) => Math.max(0, idx - 1));
+        }
+        return;
+      }
+
       const tag = (e.target as HTMLElement | null)?.tagName;
       const isInput = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         cmdInputRef.current?.focus();
         cmdInputRef.current?.select();
+      } else if ((e.metaKey || e.ctrlKey) && e.key === "\\") {
+        e.preventDefault();
+        setFocusMode((v) => !v);
       } else if (e.key === "Escape" && exportMenuOpen) {
         setExportMenuOpen(false);
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !isInput) {
@@ -312,7 +333,7 @@ export function App(): React.ReactElement {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [view, exportMenuOpen, undo, redo, deck.slides.length]);
+  }, [view, presenting, exportMenuOpen, undo, redo, deck.slides.length]);
 
   useEffect(() => {
     setIrText(JSON.stringify(activeSlide, null, 2));
@@ -349,6 +370,128 @@ export function App(): React.ReactElement {
   const activeThemeLabel =
     THEME_LIST.find((t) => t.id === deck.theme)?.label ?? deck.theme;
   const activeKindLabel = KIND_LABELS[activeSlide.kind] ?? activeSlide.kind;
+
+  const selectedNodeInfo = useMemo(() => {
+    if (!selectedNodeId) return null;
+    if (activeSlide.kind === "architecture") {
+      const node = activeSlide.data.nodes.find((n) => n.id === selectedNodeId);
+      if (!node) return null;
+      return {
+        slideKind: "architecture" as const,
+        id: node.id,
+        title: node.name,
+        sublabel: node.sublabel ?? "",
+        nodeKind: node.kind,
+      };
+    }
+    if (activeSlide.kind === "flowchart") {
+      const node = activeSlide.data.nodes.find((n) => n.id === selectedNodeId);
+      if (!node) return null;
+      return {
+        slideKind: "flowchart" as const,
+        id: node.id,
+        title: node.label,
+        sublabel: node.sublabel ?? "",
+        shape: node.shape,
+        focal: Boolean(node.focal),
+      };
+    }
+    if (activeSlide.kind === "swimlane") {
+      const step = activeSlide.data.steps.find((s) => s.id === selectedNodeId);
+      if (!step) return null;
+      return {
+        slideKind: "swimlane" as const,
+        id: step.id,
+        title: step.title,
+        sublabel: step.sublabel ?? "",
+        focal: Boolean(step.focal),
+      };
+    }
+    return null;
+  }, [activeSlide, selectedNodeId]);
+
+  function updateSelectedNode(patch: {
+    title?: string;
+    sublabel?: string;
+    nodeKind?: "focal" | "backend" | "store" | "external" | "input" | "optional" | "security";
+    shape?: "start" | "process" | "decision" | "end";
+    focal?: boolean;
+  }): void {
+    if (!selectedNodeId) return;
+    if (activeSlide.kind === "architecture") {
+      const nextNodes = activeSlide.data.nodes.map((n) =>
+        n.id === selectedNodeId
+          ? {
+              ...n,
+              ...(patch.title !== undefined ? { name: patch.title || n.name } : {}),
+              ...(patch.sublabel !== undefined ? { sublabel: patch.sublabel || undefined } : {}),
+              ...(patch.nodeKind !== undefined ? { kind: patch.nodeKind } : {}),
+            }
+          : n,
+      );
+      const nextSlide: SlideSpec = {
+        ...activeSlide,
+        data: { ...activeSlide.data, nodes: nextNodes },
+      };
+      commitDeck((prev) =>
+        applyPatches(prev, [{ op: "replace-slide", slideId: activeSlide.id, slide: nextSlide }]),
+      );
+    } else if (activeSlide.kind === "flowchart") {
+      const nextNodes = activeSlide.data.nodes.map((n) =>
+        n.id === selectedNodeId
+          ? {
+              ...n,
+              ...(patch.title !== undefined ? { label: patch.title || n.label } : {}),
+              ...(patch.sublabel !== undefined ? { sublabel: patch.sublabel || undefined } : {}),
+              ...(patch.shape !== undefined ? { shape: patch.shape } : {}),
+              ...(patch.focal !== undefined ? { focal: patch.focal } : {}),
+            }
+          : n,
+      );
+      const nextSlide: SlideSpec = {
+        ...activeSlide,
+        data: { ...activeSlide.data, nodes: nextNodes },
+      };
+      commitDeck((prev) =>
+        applyPatches(prev, [{ op: "replace-slide", slideId: activeSlide.id, slide: nextSlide }]),
+      );
+    } else if (activeSlide.kind === "swimlane") {
+      const nextSteps = activeSlide.data.steps.map((s) =>
+        s.id === selectedNodeId
+          ? {
+              ...s,
+              ...(patch.title !== undefined ? { title: patch.title || s.title } : {}),
+              ...(patch.sublabel !== undefined ? { sublabel: patch.sublabel || undefined } : {}),
+              ...(patch.focal !== undefined ? { focal: patch.focal } : {}),
+            }
+          : s,
+      );
+      const nextSlide: SlideSpec = {
+        ...activeSlide,
+        data: { ...activeSlide.data, steps: nextSteps },
+      };
+      commitDeck((prev) =>
+        applyPatches(prev, [{ op: "replace-slide", slideId: activeSlide.id, slide: nextSlide }]),
+      );
+    }
+  }
+
+  function updateBrandColor(
+    key: "navy" | "accent" | "positive" | "alert",
+    hex: string,
+  ): void {
+    commitDeck((prev) =>
+      applyPatches(prev, [{ op: "set-custom-tokens", tokens: { [key]: hex } }]),
+    );
+  }
+
+  function resetCustomBrandColors(): void {
+    commitDeck((prev) => {
+      const { customTokens: _removed, ...rest } = prev;
+      return rest as DeckIR;
+    });
+    setExportStatus("브랜드 팔레트를 기본 테마 값으로 복원했습니다");
+  }
 
   function updateChromeField(patch: Partial<NonNullable<SlideSpec["chrome"]>>): void {
     commitDeck((prev) =>
@@ -389,6 +532,7 @@ export function App(): React.ReactElement {
     const nodeId = nodeGroup.getAttribute("data-node-id");
     if (!nodeId) return;
     setSelectedNodeId(nodeId);
+    setInspectorTab("props");
 
     const svgEl = svgContainerRef.current?.querySelector("svg");
     if (!svgEl) return;
@@ -436,10 +580,11 @@ export function App(): React.ReactElement {
     }
   }
 
-  function runSmartPatch(): void {
-    if (!cmdText.trim()) return;
+  function runSmartPatch(overrideCmd?: string): void {
+    const instruction = (overrideCmd ?? cmdText).trim();
+    if (!instruction) return;
     try {
-      const plan = planSmartPatch(deck, activeSlide.id, cmdText);
+      const plan = planSmartPatch(deck, activeSlide.id, instruction);
       const updated = applyPatches(deck, plan.ops);
       commitDeck(updated);
       if (updated.slides.length > deck.slides.length) {
@@ -447,6 +592,7 @@ export function App(): React.ReactElement {
       }
       setCmdFeedback(`적용 완료: ${plan.summary}`);
       setCmdText("");
+      setCmdFocused(false);
     } catch (err) {
       setCmdFeedback(`오류: ${err instanceof Error ? err.message : String(err)}`);
     }
@@ -986,12 +1132,35 @@ export function App(): React.ReactElement {
             <>
               <button
                 type="button"
+                className={`ghost-tool-btn ${focusMode ? "active-focus" : ""}`}
+                data-testid="btn-focus-mode"
+                title="좌·우 패널 접기 / 집중 모드 (⌘\)"
+                onClick={() => setFocusMode((v) => !v)}
+              >
+                {focusMode ? "패널 열기" : "집중"}
+              </button>
+
+              <button
+                type="button"
                 className={`ghost-tool-btn ${deck.brandLock?.enabled ? "locked" : ""}`}
                 data-testid="btn-toggle-brand-lock"
                 title="조직 브랜드 색상·폰트 임의 변경 방지"
                 onClick={toggleBrandLock}
               >
                 {deck.brandLock?.enabled ? "잠금 ON" : "브랜드 잠금"}
+              </button>
+
+              <button
+                type="button"
+                className="ghost-tool-btn present-btn"
+                data-testid="btn-present"
+                title="전체화면 프레젠테이션 재생"
+                onClick={() => {
+                  setExportMenuOpen(false);
+                  setPresenting(true);
+                }}
+              >
+                ▶ 발표
               </button>
 
               <div className="export-popover-wrap" ref={exportPopoverRef}>
@@ -1177,6 +1346,7 @@ export function App(): React.ReactElement {
             onOpenGallery={() => navigateTo("gallery")}
             onOpenLivingArch={() => navigateTo("living-arch")}
             onLoadPresetDeck={handleLoadPresetDeck}
+            onEditKindInStudio={handleEditKindInStudio}
           />
         </div>
       )}
@@ -1203,7 +1373,7 @@ export function App(): React.ReactElement {
       )}
 
       {view === "studio" && (
-        <div className="workspace">
+        <div className={`workspace ${focusMode ? "focus-mode" : ""}`}>
           {/* Left Visual 16:9 Thumbnail Storyboard + Compact QA */}
           <aside className="left-rail">
             <div className="rail-section rail-slides-section">
@@ -1510,6 +1680,28 @@ export function App(): React.ReactElement {
                   {cmdFeedback}
                 </div>
               )}
+              {cmdFocused && (
+                <div className="cmd-suggestions" data-testid="cmd-suggestions">
+                  {[
+                    { label: "삼성 블루 테마", cmd: "테마를 삼성 블루로 변경" },
+                    { label: "리스크 슬라이드 추가", cmd: "리스크 추가" },
+                    { label: "비교표 추가", cmd: "비교표 추가" },
+                    { label: "브랜드 잠금 켜기", cmd: "브랜드 락" },
+                  ].map((item) => (
+                    <button
+                      key={item.label}
+                      type="button"
+                      className="cmd-chip"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        runSmartPatch(item.cmd);
+                      }}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              )}
               <div className="floating-cmd-bar">
                 <kbd className="cmd-kbd">⌘K</kbd>
                 <input
@@ -1517,9 +1709,15 @@ export function App(): React.ReactElement {
                   data-testid="smart-patch-input"
                   className="floating-cmd-input"
                   value={cmdText}
+                  onFocus={() => setCmdFocused(true)}
+                  onBlur={() => setCmdFocused(false)}
                   onChange={(e) => setCmdText(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") runSmartPatch();
+                    if (e.key === "Escape") {
+                      setCmdFocused(false);
+                      cmdInputRef.current?.blur();
+                    }
                   }}
                   placeholder="자연어로 편집 (예: 삼성 블루 테마 적용 / 리스크 추가 / 비교표 추가)"
                 />
@@ -1527,7 +1725,7 @@ export function App(): React.ReactElement {
                   type="button"
                   data-testid="btn-smart-patch"
                   className="floating-cmd-run"
-                  onClick={runSmartPatch}
+                  onClick={() => runSmartPatch()}
                 >
                   실행
                 </button>
@@ -1570,13 +1768,105 @@ export function App(): React.ReactElement {
 
             {inspectorTab === "props" && (
               <div className="inspector-body">
-                {/* Contextual Card: Node Position Nudge (only when node selected) */}
-                {isNudgeSupported && selectedNodeId && (
+                {/* Contextual Card: Direct Node Text/Style + 4px Position Editor */}
+                {isNudgeSupported && selectedNodeId && selectedNodeInfo && (
                   <div className="context-card" data-testid="contextual-node-card">
                     <div className="context-card-head">
-                      <span>선택된 요소 위치 (4px)</span>
-                      <code>{selectedNodeId}</code>
+                      <span>선택된 요소 직접 편집</span>
+                      <button
+                        type="button"
+                        className="context-close-btn"
+                        title="선택 해제"
+                        onClick={() => setSelectedNodeId(null)}
+                      >
+                        ×
+                      </button>
                     </div>
+
+                    <div className="field">
+                      <label htmlFor="node-title-input">요소 제목</label>
+                      <input
+                        id="node-title-input"
+                        data-testid="input-node-title"
+                        value={selectedNodeInfo.title}
+                        onChange={(e) => updateSelectedNode({ title: e.target.value })}
+                      />
+                    </div>
+
+                    <div className="field">
+                      <label htmlFor="node-sub-input">보조 설명</label>
+                      <input
+                        id="node-sub-input"
+                        data-testid="input-node-sublabel"
+                        value={selectedNodeInfo.sublabel}
+                        placeholder="예: 핵심 서비스 · SLA 99.9%"
+                        onChange={(e) => updateSelectedNode({ sublabel: e.target.value })}
+                      />
+                    </div>
+
+                    {selectedNodeInfo.slideKind === "architecture" && (
+                      <div className="field">
+                        <label htmlFor="node-kind-select">컴포넌트 역할</label>
+                        <select
+                          id="node-kind-select"
+                          data-testid="select-node-kind"
+                          value={selectedNodeInfo.nodeKind}
+                          onChange={(e) =>
+                            updateSelectedNode({
+                              nodeKind: e.target.value as
+                                | "focal"
+                                | "backend"
+                                | "store"
+                                | "external"
+                                | "input"
+                                | "optional"
+                                | "security",
+                            })
+                          }
+                        >
+                          <option value="focal">핵심 강조 (Focal)</option>
+                          <option value="backend">서비스 / API</option>
+                          <option value="store">저장소 / DB</option>
+                          <option value="security">보안 / 통제</option>
+                          <option value="input">입력 / 채널</option>
+                          <option value="external">외부 연동</option>
+                          <option value="optional">보조 모듈</option>
+                        </select>
+                      </div>
+                    )}
+
+                    {selectedNodeInfo.slideKind === "flowchart" && (
+                      <div className="field">
+                        <label htmlFor="node-shape-select">도형 유형</label>
+                        <select
+                          id="node-shape-select"
+                          value={selectedNodeInfo.shape}
+                          onChange={(e) =>
+                            updateSelectedNode({
+                              shape: e.target.value as "start" | "process" | "decision" | "end",
+                            })
+                          }
+                        >
+                          <option value="start">시작</option>
+                          <option value="process">처리 단계</option>
+                          <option value="decision">분기 조건</option>
+                          <option value="end">완료</option>
+                        </select>
+                      </div>
+                    )}
+
+                    {(selectedNodeInfo.slideKind === "flowchart" ||
+                      selectedNodeInfo.slideKind === "swimlane") && (
+                      <label className="context-checkbox-row">
+                        <input
+                          type="checkbox"
+                          checked={selectedNodeInfo.focal}
+                          onChange={(e) => updateSelectedNode({ focal: e.target.checked })}
+                        />
+                        <span>핵심 단계 강조 표시</span>
+                      </label>
+                    )}
+
                     <div className="context-nudge-grid">
                       <button type="button" className="mini-pill-btn" onClick={() => nudgeNode(selectedNodeId, -8, 0)}>
                         ← 8px
@@ -1659,18 +1949,53 @@ export function App(): React.ReactElement {
                   />
                 </div>
 
+                {/* Live Interactive Korean Brand Color Wells */}
                 <div className="field">
-                  <label>브랜드 팔레트 · 명암비 검수</label>
+                  <div className="color-wells-head">
+                    <label>브랜드 팔레트</label>
+                    {deck.customTokens && Object.keys(deck.customTokens).length > 0 && (
+                      <button
+                        type="button"
+                        className="color-reset-link"
+                        onClick={resetCustomBrandColors}
+                      >
+                        기본값 복원
+                      </button>
+                    )}
+                  </div>
                   <div className="token-grid">
-                    {(["navy", "accent", "positive", "alert"] as const).map((key) => {
-                      const ratio = contrastRatio(tokens[key], tokens.paper).toFixed(1);
+                    {(
+                      [
+                        { key: "navy", label: "주색상" },
+                        { key: "accent", label: "강조색" },
+                        { key: "positive", label: "긍정" },
+                        { key: "alert", label: "경고" },
+                      ] as const
+                    ).map(({ key, label }) => {
+                      const ratio = contrastRatio(tokens[key], tokens.paper);
+                      const lowContrast = ratio < 4.5;
                       return (
-                        <div key={key} className="token-chip">
-                          <span className="swatch" style={{ background: tokens[key] }} />
-                          <span>
-                            {key} ({ratio}:1)
+                        <label
+                          key={key}
+                          className={`color-well ${lowContrast ? "warn" : ""}`}
+                          title={`${label} 색상 변경 (명암비 ${ratio.toFixed(1)}:1)`}
+                        >
+                          <span className="color-well-swatch" style={{ background: tokens[key] }}>
+                            <input
+                              type="color"
+                              className="color-well-input"
+                              data-testid={`color-well-${key}`}
+                              value={tokens[key]}
+                              onChange={(e) => updateBrandColor(key, e.target.value)}
+                            />
                           </span>
-                        </div>
+                          <span className="color-well-meta">
+                            <strong>{label}</strong>
+                            <span>
+                              {lowContrast ? `명암 주의 ${ratio.toFixed(1)}:1` : tokens[key].toUpperCase()}
+                            </span>
+                          </span>
+                        </label>
                       );
                     })}
                   </div>
@@ -1965,6 +2290,134 @@ export function App(): React.ReactElement {
           )}
         </aside>
       </div>
+      )}
+
+      {presenting && (
+        <div
+          className="present-overlay"
+          data-testid="present-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label="전체화면 프레젠테이션"
+        >
+          <div className="present-stage">
+            <article
+              className="slide-canvas present-slide"
+              style={{
+                background: tokens.paper,
+                borderTop: `4px solid ${tokens.navy}`,
+                color: tokens.ink,
+                fontFamily: tokens.fontSans,
+              }}
+            >
+              <header className="canvas-header" style={{ borderBottomColor: tokens.border }}>
+                <div className="canvas-meta">
+                  <span className="canvas-kicker" style={{ color: tokens.accent }}>
+                    {activeSlide.chrome?.kicker}
+                  </span>
+                  <span style={{ display: "inline-flex", gap: "6px", alignItems: "center" }}>
+                    {deck.master?.confidentiality && deck.master.confidentiality !== "NONE" && (
+                      <span
+                        className="canvas-badge"
+                        style={{
+                          color: tokens.alert,
+                          background: tokens.alertTint,
+                          border: `1px solid ${tokens.alert}`,
+                        }}
+                      >
+                        {deck.master.confidentiality}
+                      </span>
+                    )}
+                    {activeSlide.chrome?.badge && (
+                      <span
+                        className="canvas-badge"
+                        style={{
+                          color: tokens.navy,
+                          background: tokens.surface,
+                          border: `1px solid ${tokens.border}`,
+                        }}
+                      >
+                        {activeSlide.chrome.badge}
+                      </span>
+                    )}
+                  </span>
+                </div>
+                <h1 className="canvas-title" style={{ color: tokens.navy }}>
+                  {titleParts.length === 3 ? (
+                    <>
+                      {titleParts[0]}
+                      <span style={{ color: tokens.accent }}>{titleParts[1]}</span>
+                      {titleParts[2]}
+                    </>
+                  ) : (
+                    titleParts[0]
+                  )}
+                </h1>
+              </header>
+
+              <div className="canvas-svg" dangerouslySetInnerHTML={{ __html: rendered.svg }} />
+
+              {activeSlide.chrome?.takeaways && activeSlide.chrome.takeaways.length > 0 && (
+                <aside
+                  className="canvas-takeaways"
+                  style={{
+                    background: tokens.surface,
+                    borderColor: tokens.border,
+                    borderLeftColor: tokens.navy,
+                  }}
+                >
+                  {activeSlide.chrome.takeaways.map((tk, i) => (
+                    <div key={i} className="takeaway">
+                      <strong style={{ color: tokens.navy }}>{tk.lead}</strong> {tk.text}
+                    </div>
+                  ))}
+                </aside>
+              )}
+
+              <footer className="canvas-footer" style={{ borderTopColor: tokens.border, color: tokens.muted }}>
+                <span>
+                  {activeSlide.chrome?.source ? `출처: ${activeSlide.chrome.source}` : ""}
+                  {activeSlide.chrome?.note ? ` · ${activeSlide.chrome.note}` : ""}
+                </span>
+                <span style={{ fontWeight: 700, color: tokens.navy }}>{footerRight}</span>
+              </footer>
+            </article>
+          </div>
+
+          <div className="present-hud">
+            <button
+              type="button"
+              className="present-hud-btn"
+              data-testid="btn-present-prev"
+              disabled={activeIdx === 0}
+              onClick={() => setActiveIdx((i) => Math.max(0, i - 1))}
+            >
+              ← 이전
+            </button>
+            <span className="present-hud-counter" data-testid="present-counter">
+              <strong>{String(activeIdx + 1).padStart(2, "0")}</strong> / {deck.slides.length} ·{" "}
+              {activeKindLabel}
+            </span>
+            <button
+              type="button"
+              className="present-hud-btn"
+              data-testid="btn-present-next"
+              disabled={activeIdx >= deck.slides.length - 1}
+              onClick={() => setActiveIdx((i) => Math.min(deck.slides.length - 1, i + 1))}
+            >
+              다음 →
+            </button>
+            <span className="present-hud-sep" />
+            <button
+              type="button"
+              className="present-hud-exit"
+              data-testid="btn-exit-present"
+              onClick={() => setPresenting(false)}
+            >
+              종료 (ESC)
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );
