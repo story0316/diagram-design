@@ -133,8 +133,12 @@ interface DragState {
   scaleY: number;
 }
 
-type InspectorTab = "props" | "story" | "data" | "ir" | "brand";
+type InspectorTab = "props" | "story" | "data" | "brand";
 type PortalView = "home" | "gallery" | "studio" | "living-arch";
+
+const KIND_LABELS: Record<string, string> = Object.fromEntries(
+  DIAGRAM_KINDS.map((k) => [k.kind, k.label]),
+);
 
 function parseHashView(): PortalView {
   if (typeof window === "undefined") return "home";
@@ -157,7 +161,11 @@ export function App(): React.ReactElement {
 
   const [activeIdx, setActiveIdx] = useState(0);
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>("props");
-  const [fitMode, setFitMode] = useState(true);
+  const [zoomMode, setZoomMode] = useState<"fit" | "custom">("fit");
+  const [zoomPct, setZoomPct] = useState(100);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [dragSlideIdx, setDragSlideIdx] = useState<number | null>(null);
+  const [showIrCode, setShowIrCode] = useState(false);
   const [nativeCharts, setNativeCharts] = useState(true);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [exportStatus, setExportStatus] = useState<string>("");
@@ -165,6 +173,7 @@ export function App(): React.ReactElement {
 
   const navigateTo = useCallback((nextView: PortalView) => {
     setView(nextView);
+    setExportMenuOpen(false);
     if (typeof window !== "undefined") {
       const targetHash = `#${nextView}`;
       if (window.location.hash !== targetHash) {
@@ -183,15 +192,17 @@ export function App(): React.ReactElement {
   const [editingTitle, setEditingTitle] = useState(false);
   const [inlineTitleDraft, setInlineTitleDraft] = useState("");
 
-  // Smart Patch command bar
+  // Smart Patch floating command bar
   const [cmdText, setCmdText] = useState("");
   const [cmdFeedback, setCmdFeedback] = useState<string | null>(null);
+  const cmdInputRef = useRef<HTMLInputElement | null>(null);
+  const exportPopoverRef = useRef<HTMLDivElement | null>(null);
 
   // Storyline Generator
   const [storyBrief, setStoryBrief] = useState(SAMPLE_STORYLINE_BRIEF);
   const [storyLog, setStoryLog] = useState<string[]>([]);
 
-  // IR JSON editor
+  // IR JSON editor (tucked under progressive disclosure)
   const activeSlide = deck.slides[activeIdx] ?? deck.slides[0];
   const [irText, setIrText] = useState(() => JSON.stringify(activeSlide, null, 2));
   const [irError, setIrError] = useState<string | null>(null);
@@ -257,13 +268,34 @@ export function App(): React.ReactElement {
     saveDeckToStorage(deck);
   }, [deck]);
 
-  // Global keyboard shortcuts (active in Studio view): Cmd/Ctrl+Z, Cmd/Ctrl+Shift+Z, Alt+ArrowLeft/Right
+  // Close export popover on outside click
+  useEffect(() => {
+    if (!exportMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (
+        exportPopoverRef.current &&
+        !exportPopoverRef.current.contains(e.target as Node)
+      ) {
+        setExportMenuOpen(false);
+      }
+    };
+    window.addEventListener("mousedown", onPointerDown);
+    return () => window.removeEventListener("mousedown", onPointerDown);
+  }, [exportMenuOpen]);
+
+  // Global keyboard shortcuts (active in Studio view): Cmd/Ctrl+K, Cmd/Ctrl+Z, Alt+ArrowLeft/Right, Escape
   useEffect(() => {
     if (view !== "studio") return;
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       const isInput = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !isInput) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        cmdInputRef.current?.focus();
+        cmdInputRef.current?.select();
+      } else if (e.key === "Escape" && exportMenuOpen) {
+        setExportMenuOpen(false);
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !isInput) {
         e.preventDefault();
         if (e.shiftKey) redo();
         else undo();
@@ -280,7 +312,7 @@ export function App(): React.ReactElement {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [view, undo, redo, deck.slides.length]);
+  }, [view, exportMenuOpen, undo, redo, deck.slides.length]);
 
   useEffect(() => {
     setIrText(JSON.stringify(activeSlide, null, 2));
@@ -308,10 +340,15 @@ export function App(): React.ReactElement {
     () => renderSlideSvg(activeSlide, tokens),
     [activeSlide, tokens],
   );
+  const slideThumbs = useMemo(
+    () => deck.slides.map((s) => renderSlideSvg(s, tokens).svg),
+    [deck.slides, tokens],
+  );
   const qa = useMemo(() => validateDeck(deck), [deck]);
 
   const activeThemeLabel =
     THEME_LIST.find((t) => t.id === deck.theme)?.label ?? deck.theme;
+  const activeKindLabel = KIND_LABELS[activeSlide.kind] ?? activeSlide.kind;
 
   function updateChromeField(patch: Partial<NonNullable<SlideSpec["chrome"]>>): void {
     commitDeck((prev) =>
@@ -617,6 +654,16 @@ export function App(): React.ReactElement {
     setActiveIdx(nextIdx);
   }
 
+  function reorderSlideByDrag(fromIdx: number, toIdx: number): void {
+    if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0) return;
+    if (fromIdx >= deck.slides.length || toIdx >= deck.slides.length) return;
+    const order = deck.slides.map((s) => s.id);
+    const [moved] = order.splice(fromIdx, 1);
+    order.splice(toIdx, 0, moved);
+    commitDeck((prev) => applyPatches(prev, [{ op: "reorder-slides", order }]));
+    setActiveIdx(toIdx);
+  }
+
   function removeSlide(idx: number): void {
     if (deck.slides.length <= 1) return;
     const targetId = deck.slides[idx].id;
@@ -787,16 +834,20 @@ export function App(): React.ReactElement {
   return (
     <div className="studio-shell">
       <header className="topbar">
-        <div style={{ display: "flex", alignItems: "center", gap: "14px", minWidth: 0 }}>
+        <div className="topbar-left">
           <button
             type="button"
             className="brand"
             data-testid="brand-home-btn"
             onClick={() => navigateTo("home")}
-            style={{ background: "transparent", border: 0, color: "inherit", cursor: "pointer" }}
           >
-            <span>Diagram Design</span>
-            <span className="brand-pill">21 KINDS</span>
+            <svg className="brand-mark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <rect width="24" height="24" rx="6" fill={tokens.navy} />
+              <rect x="5" y="6" width="5.5" height="12" rx="1.5" fill={tokens.accent} />
+              <rect x="12.5" y="6" width="6.5" height="5" rx="1.5" fill="#ffffff" />
+              <rect x="12.5" y="13" width="6.5" height="5" rx="1.5" fill="#4ade80" />
+            </svg>
+            <span className="brand-name">Diagram Design</span>
           </button>
 
           <nav className="portal-nav" aria-label="주요 메뉴">
@@ -814,7 +865,7 @@ export function App(): React.ReactElement {
               data-testid="nav-gallery"
               onClick={() => navigateTo("gallery")}
             >
-              템플릿 갤러리
+              갤러리
             </button>
             <button
               type="button"
@@ -830,26 +881,92 @@ export function App(): React.ReactElement {
               data-testid="nav-living-arch"
               onClick={() => navigateTo("living-arch")}
             >
-              Living Architecture
+              아키텍처
             </button>
           </nav>
 
           {deck.brandLock?.enabled && (
-            <span
-              className="brand-pill"
-              data-testid="brand-lock-badge"
-              style={{ background: "rgba(46,125,50,0.35)", borderColor: "#4ade80" }}
-            >
-              BRAND LOCK ON
+            <span className="lock-status-pill" data-testid="brand-lock-badge">
+              브랜드 잠금
             </span>
           )}
         </div>
 
         <div className="toolbar">
+          {view === "studio" && (
+            <>
+              <div className="tool-segment" role="group" aria-label="실행 취소">
+                <button
+                  type="button"
+                  className="icon-tool-btn"
+                  data-testid="btn-undo"
+                  disabled={past.length === 0}
+                  title="되돌리기 (⌘Z)"
+                  onClick={undo}
+                >
+                  ↩
+                </button>
+                <button
+                  type="button"
+                  className="icon-tool-btn"
+                  data-testid="btn-redo"
+                  disabled={future.length === 0}
+                  title="다시 실행 (⇧⌘Z)"
+                  onClick={redo}
+                >
+                  ↪
+                </button>
+              </div>
+
+              <div className="tool-segment zoom-control" role="group" aria-label="화면 배율">
+                <button
+                  type="button"
+                  className="icon-tool-btn"
+                  data-testid="btn-zoom-out"
+                  title="축소"
+                  onClick={() => {
+                    setZoomMode("custom");
+                    setZoomPct((z) => Math.max(50, z - 15));
+                  }}
+                >
+                  −
+                </button>
+                <button
+                  type="button"
+                  className="zoom-readout-btn"
+                  data-testid="btn-zoom-fit"
+                  title="화면 맞춤 전환"
+                  onClick={() => {
+                    if (zoomMode === "fit") {
+                      setZoomMode("custom");
+                      setZoomPct(100);
+                    } else {
+                      setZoomMode("fit");
+                    }
+                  }}
+                >
+                  {zoomMode === "fit" ? "맞춤" : `${zoomPct}%`}
+                </button>
+                <button
+                  type="button"
+                  className="icon-tool-btn"
+                  data-testid="btn-zoom-in"
+                  title="확대"
+                  onClick={() => {
+                    setZoomMode("custom");
+                    setZoomPct((z) => Math.min(150, z + 15));
+                  }}
+                >
+                  +
+                </button>
+              </div>
+            </>
+          )}
+
           <select
             className="select-top"
             data-testid="select-global-theme"
-            aria-label="Theme / Corporate CI preset"
+            aria-label="기업 CI 테마 선택"
             value={deck.theme}
             onChange={(e) => {
               const nextTheme = e.target.value as ThemeId;
@@ -865,22 +982,186 @@ export function App(): React.ReactElement {
             ))}
           </select>
 
-          {view !== "studio" ? (
+          {view === "studio" ? (
+            <>
+              <button
+                type="button"
+                className={`ghost-tool-btn ${deck.brandLock?.enabled ? "locked" : ""}`}
+                data-testid="btn-toggle-brand-lock"
+                title="조직 브랜드 색상·폰트 임의 변경 방지"
+                onClick={toggleBrandLock}
+              >
+                {deck.brandLock?.enabled ? "잠금 ON" : "브랜드 잠금"}
+              </button>
+
+              <div className="export-popover-wrap" ref={exportPopoverRef}>
+                <button
+                  type="button"
+                  className="btn-export-trigger"
+                  data-testid="btn-export-menu"
+                  aria-expanded={exportMenuOpen}
+                  aria-haspopup="menu"
+                  onClick={() => setExportMenuOpen((v) => !v)}
+                >
+                  내보내기 ▾
+                </button>
+
+                {exportMenuOpen && (
+                  <div className="export-popover" role="menu" data-testid="export-popover">
+                    <div className="popover-section-label">문서 · 디자인 출력</div>
+
+                    <button
+                      type="button"
+                      className="popover-item primary"
+                      data-testid="btn-export-pptx"
+                      onClick={() => {
+                        setExportMenuOpen(false);
+                        void handleExportPptx();
+                      }}
+                    >
+                      <div>
+                        <strong>PowerPoint (.pptx)</strong>
+                        <span>네이티브 편집 가능 도형 · {deck.slides.length}장</span>
+                      </div>
+                      <span className="popover-badge">추천</span>
+                    </button>
+
+                    <label className="popover-toggle-row" title="PowerPoint 내부 Excel 데이터 편집이 가능한 네이티브 차트">
+                      <span>네이티브 Excel 차트 포함</span>
+                      <input
+                        type="checkbox"
+                        data-testid="chk-native-charts"
+                        checked={nativeCharts}
+                        onChange={(e) => setNativeCharts(e.target.checked)}
+                      />
+                    </label>
+
+                    <div className="popover-divider" />
+
+                    <button
+                      type="button"
+                      className="popover-item"
+                      data-testid="btn-export-png"
+                      onClick={() => {
+                        setExportMenuOpen(false);
+                        void handleExportPng2x();
+                      }}
+                    >
+                      <div>
+                        <strong>고해상도 PNG (2×)</strong>
+                        <span>보고서·웹 삽입용 레티나 이미지</span>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      className="popover-item"
+                      data-testid="btn-export-svg"
+                      onClick={() => {
+                        setExportMenuOpen(false);
+                        handleExportSvg();
+                      }}
+                    >
+                      <div>
+                        <strong>벡터 SVG</strong>
+                        <span>Figma·Illustrator 정밀 편집용</span>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      className="popover-item"
+                      data-testid="btn-export-html"
+                      onClick={() => {
+                        setExportMenuOpen(false);
+                        handleExportHtml();
+                      }}
+                    >
+                      <div>
+                        <strong>웹 프레젠테이션 (HTML)</strong>
+                        <span>설치 없이 브라우저에서 발표·공유</span>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      className="popover-item"
+                      data-testid="btn-export-pdf"
+                      onClick={() => {
+                        setExportMenuOpen(false);
+                        handleExportPdf();
+                      }}
+                    >
+                      <div>
+                        <strong>인쇄용 PDF</strong>
+                        <span>16:9 슬라이드 인쇄 레이아웃</span>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      className="popover-item"
+                      data-testid="btn-export-figma"
+                      onClick={() => {
+                        setExportMenuOpen(false);
+                        handleExportFigma();
+                      }}
+                    >
+                      <div>
+                        <strong>Figma 핸드오프</strong>
+                        <span>디자인 토큰 + 16:9 벡터 프레임</span>
+                      </div>
+                    </button>
+
+                    <div className="popover-divider" />
+                    <div className="popover-section-label">고급 · 개발자 도구</div>
+
+                    <div className="popover-dev-row">
+                      <button
+                        type="button"
+                        className="popover-mini-btn"
+                        onClick={() => {
+                          setExportMenuOpen(false);
+                          handleExportIrJson();
+                        }}
+                      >
+                        IR 내보내기
+                      </button>
+                      <label className="popover-mini-btn" style={{ cursor: "pointer" }}>
+                        IR 불러오기
+                        <input
+                          type="file"
+                          accept=".json"
+                          style={{ display: "none" }}
+                          onChange={(e) => {
+                            setExportMenuOpen(false);
+                            handleIrDeckUpload(e);
+                          }}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        className="popover-mini-btn"
+                        onClick={() => {
+                          setExportMenuOpen(false);
+                          resetToMaster21();
+                        }}
+                      >
+                        초기화
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </>
+          ) : (
             <button
               type="button"
-              className="btn btn-primary"
+              className="btn-export-trigger"
               data-testid="topbar-open-studio"
               onClick={() => handleOpenStudio(false)}
             >
               스튜디오 열기 ({deck.slides.length}장)
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={handleExportPptx}
-            >
-              PPTX 다운로드 (편집 가능)
             </button>
           )}
         </div>
@@ -922,744 +1203,626 @@ export function App(): React.ReactElement {
       )}
 
       {view === "studio" && (
-        <>
-          <div className="studio-subbar" role="toolbar" aria-label="스튜디오 편집 및 내보내기 도구">
-            <div className="studio-subbar-group">
-              <button
-                type="button"
-                className="subbar-btn"
-                data-testid="btn-undo"
-                disabled={past.length === 0}
-                title="되돌리기 (Ctrl/Cmd+Z)"
-                onClick={undo}
-              >
-                ↩ 되돌리기
-              </button>
-              <button
-                type="button"
-                className="subbar-btn"
-                data-testid="btn-redo"
-                disabled={future.length === 0}
-                title="다시 실행 (Ctrl/Cmd+Shift+Z)"
-                onClick={redo}
-              >
-                ↪ 다시 실행
-              </button>
-              <span className="subbar-divider" />
-              <button
-                type="button"
-                className="subbar-btn"
-                data-testid="btn-toggle-brand-lock"
-                onClick={toggleBrandLock}
-              >
-                {deck.brandLock?.enabled ? "Brand Lock: ON" : "Brand Lock: OFF"}
-              </button>
-              <button type="button" className="subbar-btn" onClick={() => setFitMode((v) => !v)}>
-                보기: {fitMode ? "화면 맞춤" : "1280px 원본"}
-              </button>
-            </div>
-
-            <div className="studio-subbar-group">
-              <button type="button" className="subbar-btn" data-testid="btn-export-png" onClick={handleExportPng2x}>
-                PNG 2×
-              </button>
-              <button type="button" className="subbar-btn" onClick={handleExportSvg}>
-                SVG
-              </button>
-              <button type="button" className="subbar-btn" onClick={handleExportHtml}>
-                HTML
-              </button>
-              <button type="button" className="subbar-btn" onClick={handleExportPdf}>
-                PDF
-              </button>
-              <button
-                type="button"
-                className="subbar-btn"
-                data-testid="btn-export-figma"
-                onClick={handleExportFigma}
-              >
-                Figma JSON
-              </button>
-              <span className="subbar-divider" />
-              <label
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "5px",
-                  fontSize: "11.5px",
-                  fontWeight: 600,
-                  color: "var(--ui-navy)",
-                  cursor: "pointer",
-                  padding: "0 4px",
-                }}
-                title="PowerPoint 내부 Excel 데이터 편집이 가능한 네이티브 차트 사용"
-              >
-                <input
-                  type="checkbox"
-                  data-testid="chk-native-charts"
-                  checked={nativeCharts}
-                  onChange={(e) => setNativeCharts(e.target.checked)}
-                />
-                Native 차트
-              </label>
-            </div>
-          </div>
-      <div className="workspace">
-        {/* Left Storyboard + Live QA Rail */}
-        <aside className="left-rail">
-          <div className="rail-section">
-            <div className="rail-title">
-              <span>스토리보드 ({deck.slides.length}장)</span>
-              <span style={{ display: "inline-flex", gap: "4px" }}>
+        <div className="workspace">
+          {/* Left Visual 16:9 Thumbnail Storyboard + Compact QA */}
+          <aside className="left-rail">
+            <div className="rail-section rail-slides-section">
+              <div className="rail-title">
+                <span>슬라이드 ({deck.slides.length})</span>
+                <span className="rail-hint">드래그로 순서 변경</span>
+              </div>
+              <div className="add-slide-row">
+                <select
+                  aria-label="추가할 도식 선택"
+                  value={newSlideKind}
+                  onChange={(e) => setNewSlideKind(e.target.value as DiagramKind)}
+                  className="add-slide-select"
+                >
+                  {DIAGRAM_KINDS.map((k) => (
+                    <option key={k.kind} value={k.kind}>
+                      {k.label}
+                    </option>
+                  ))}
+                </select>
                 <button
                   type="button"
-                  className="mini-btn"
-                  title="IR JSON 다운로드"
-                  onClick={handleExportIrJson}
+                  className="add-slide-btn"
+                  data-testid="btn-add-slide"
+                  onClick={addSlideByKind}
                 >
-                  ↓IR
+                  + 추가
                 </button>
-                <label className="mini-btn" title="IR JSON 불러오기" style={{ cursor: "pointer" }}>
-                  ↑IR
-                  <input
-                    type="file"
-                    accept=".json"
-                    style={{ display: "none" }}
-                    onChange={handleIrDeckUpload}
-                  />
-                </label>
-                <button
-                  type="button"
-                  className="mini-btn"
-                  title="21종 기본 덱 복원"
-                  onClick={resetToMaster21}
-                >
-                  초기화
-                </button>
-              </span>
-            </div>
-            <div style={{ display: "flex", gap: "4px", marginBottom: "8px" }}>
-              <select
-                aria-label="New slide kind"
-                value={newSlideKind}
-                onChange={(e) => setNewSlideKind(e.target.value as DiagramKind)}
-                style={{
-                  flex: 1,
-                  fontSize: "11px",
-                  padding: "4px 6px",
-                  borderRadius: "4px",
-                  border: "1px solid var(--ui-border)",
-                }}
-              >
-                {DIAGRAM_KINDS.map((k) => (
-                  <option key={k.kind} value={k.kind}>
-                    {k.label}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                className="btn btn-light"
-                data-testid="btn-add-slide"
-                style={{ padding: "4px 8px", fontSize: "11px" }}
-                onClick={addSlideByKind}
-              >
-                + 추가
-              </button>
-            </div>
-            <div className="slide-list">
-              {deck.slides.map((s, i) => (
-                <div
-                  key={s.id}
-                  role="button"
-                  tabIndex={0}
-                  data-slide-idx={i}
-                  className={`slide-item ${i === activeIdx ? "active" : ""}`}
-                  onClick={() => setActiveIdx(i)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") setActiveIdx(i);
-                  }}
-                >
-                  <div className="slide-item-top">
-                    <span>
-                      {String(i + 1).padStart(2, "0")} · {s.kind}
-                    </span>
-                    <span className="slide-item-actions">
-                      <button
-                        type="button"
-                        className="mini-btn"
-                        aria-label="Duplicate slide"
-                        title="슬라이드 복제"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          duplicateSlide(i);
-                        }}
-                      >
-                        ⧉
-                      </button>
-                      <button
-                        type="button"
-                        className="mini-btn"
-                        aria-label="Move up"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          moveSlide(i, -1);
-                        }}
-                      >
-                        ↑
-                      </button>
-                      <button
-                        type="button"
-                        className="mini-btn"
-                        aria-label="Move down"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          moveSlide(i, 1);
-                        }}
-                      >
-                        ↓
-                      </button>
-                      <button
-                        type="button"
-                        className="mini-btn"
-                        aria-label="Delete slide"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          removeSlide(i);
-                        }}
-                      >
-                        ×
-                      </button>
-                    </span>
-                  </div>
-                  <div className="slide-item-kind">{s.chrome?.badge ?? s.id}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="rail-section">
-            <div className="rail-title">
-              <span>실시간 QA 거버넌스</span>
-              <span
-                data-testid="qa-score"
-                className={`qa-badge ${qa.errorCount > 0 ? "warn" : ""}`}
-              >
-                {qa.score} / 100
-              </span>
-            </div>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                fontSize: "11px",
-                color: "var(--ui-muted)",
-              }}
-            >
-              <span>
-                오류 {qa.errorCount} · 경고 {qa.warningCount} · 정보 {qa.infoCount}
-              </span>
-              {qa.findings.length > 0 && (
-                <button
-                  type="button"
-                  data-testid="btn-qa-autofix"
-                  className="btn btn-primary"
-                  style={{ padding: "3px 8px", fontSize: "10.5px" }}
-                  onClick={runQaAutoFix}
-                >
-                  원클릭 자동 교정
-                </button>
-              )}
-            </div>
-            {autoFixNotice && (
-              <div
-                className="qa-item"
-                data-testid="qa-autofix-notice"
-                style={{ marginTop: "6px", borderLeftColor: "var(--ui-accent)" }}
-              >
-                {autoFixNotice}
-              </div>
-            )}
-            {qa.findings.length === 0 ? (
-              <div
-                className="qa-item"
-                style={{ marginTop: "8px", borderLeftColor: "var(--ui-positive)" }}
-              >
-                명암비(AA) · Brand Lock · 기하학 충돌 · 4px 그리드 · 수치 검산 모두 통과
-              </div>
-            ) : (
-              <div className="qa-list">
-                {qa.findings.map((f) => (
-                  <div key={f.id} className={`qa-item ${f.severity}`}>
-                    <strong>[{f.category}]</strong> {f.message}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </aside>
-
-        {/* Center 16:9 Canvas Stage */}
-        <main className="stage-wrap">
-          {/* Smart Patch Quick Command Bar */}
-          <div className="nudge-bar" style={{ gap: "6px" }}>
-            <input
-              data-testid="smart-patch-input"
-              value={cmdText}
-              onChange={(e) => setCmdText(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") runSmartPatch();
-              }}
-              placeholder="스마트 패치 명령어 (예: 테마를 삼성 블루로 바꾸고 리스크 추가 / 비교표 추가 / 브랜드 락)"
-              style={{
-                flex: 1,
-                fontSize: "12px",
-                padding: "6px 10px",
-                borderRadius: "6px",
-                border: "1px solid var(--ui-border)",
-                background: "var(--ui-surface)",
-              }}
-            />
-            <button
-              type="button"
-              data-testid="btn-smart-patch"
-              className="btn btn-primary"
-              onClick={runSmartPatch}
-            >
-              스마트 패치 실행
-            </button>
-          </div>
-          {cmdFeedback && (
-            <div className="stage-bar" style={{ color: "var(--ui-accent)", fontWeight: 600 }}>
-              <span data-testid="smart-patch-feedback">{cmdFeedback}</span>
-            </div>
-          )}
-
-          <div className="stage-bar">
-            <span>
-              {activeSlide.id} · 테마: <strong>{activeThemeLabel}</strong>
-            </span>
-            <span>
-              {exportStatus ||
-                (isNudgeSupported
-                  ? "노드 마우스 드래그(4px 스냅) · 제목 더블클릭 인라인 편집 지원"
-                  : "16:9 네이티브 도식 실시간 컴파일 (21종 · Auto-Fix · Native차트)")}
-            </span>
-          </div>
-
-          <article
-            className={`slide-canvas ${fitMode ? "fit" : "actual"}`}
-            style={{
-              background: tokens.paper,
-              borderColor: tokens.border,
-              borderTop: `4px solid ${tokens.navy}`,
-              color: tokens.ink,
-              fontFamily: tokens.fontSans,
-            }}
-          >
-            <header className="canvas-header" style={{ borderBottomColor: tokens.border }}>
-              <div className="canvas-meta">
-                <span className="canvas-kicker" style={{ color: tokens.accent }}>
-                  {activeSlide.chrome?.kicker}
-                </span>
-                <span style={{ display: "inline-flex", gap: "6px", alignItems: "center" }}>
-                  {deck.master?.confidentiality && deck.master.confidentiality !== "NONE" && (
-                    <span
-                      className="canvas-badge"
-                      data-testid="master-conf-badge"
-                      style={{
-                        color: tokens.alert,
-                        background: tokens.alertTint,
-                        border: `1px solid ${tokens.alert}`,
-                      }}
-                    >
-                      {deck.master.confidentiality}
-                    </span>
-                  )}
-                  {activeSlide.chrome?.badge && (
-                    <span
-                      className="canvas-badge"
-                      style={{
-                        color: tokens.navy,
-                        background: tokens.surface,
-                        border: `1px solid ${tokens.border}`,
-                      }}
-                    >
-                      {activeSlide.chrome.badge}
-                    </span>
-                  )}
-                </span>
               </div>
 
-              {editingTitle ? (
-                <input
-                  autoFocus
-                  data-testid="inline-title-input"
-                  value={inlineTitleDraft}
-                  onChange={(e) => setInlineTitleDraft(e.target.value)}
-                  onBlur={() => {
-                    if (inlineTitleDraft.trim()) {
-                      updateChromeField({ actionTitle: inlineTitleDraft.trim() });
-                    }
-                    setEditingTitle(false);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      if (inlineTitleDraft.trim()) {
-                        updateChromeField({ actionTitle: inlineTitleDraft.trim() });
+              <div className="slide-list" data-testid="storyboard-list">
+                {deck.slides.map((s, i) => (
+                  <div
+                    key={s.id}
+                    role="button"
+                    tabIndex={0}
+                    draggable
+                    data-slide-idx={i}
+                    className={`slide-item ${i === activeIdx ? "active" : ""} ${dragSlideIdx === i ? "dragging" : ""}`}
+                    onClick={() => setActiveIdx(i)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") setActiveIdx(i);
+                    }}
+                    onDragStart={() => setDragSlideIdx(i)}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      if (dragSlideIdx !== null && dragSlideIdx !== i) {
+                        reorderSlideByDrag(dragSlideIdx, i);
                       }
-                      setEditingTitle(false);
-                    } else if (e.key === "Escape") {
-                      setEditingTitle(false);
-                    }
-                  }}
-                  style={{
-                    width: "100%",
-                    fontSize: "20px",
-                    fontWeight: 700,
-                    color: tokens.navy,
-                    border: `1.5px solid ${tokens.accent}`,
-                    borderRadius: "4px",
-                    padding: "2px 6px",
-                    background: tokens.accentTint,
-                  }}
-                />
-              ) : (
-                <h1
-                  className="canvas-title"
-                  data-testid="canvas-action-title"
-                  title="더블클릭하여 액션 타이틀 인라인 편집"
-                  style={{ color: tokens.navy, cursor: "text" }}
-                  onDoubleClick={() => {
-                    setInlineTitleDraft(titleText);
-                    setEditingTitle(true);
-                  }}
-                >
-                  {titleParts.length === 3 ? (
-                    <>
-                      {titleParts[0]}
-                      <span style={{ color: tokens.accent }}>{titleParts[1]}</span>
-                      {titleParts[2]}
-                    </>
-                  ) : (
-                    titleParts[0]
-                  )}
-                </h1>
-              )}
-            </header>
-
-            <div
-              ref={svgContainerRef}
-              className="canvas-svg"
-              style={{ touchAction: isNudgeSupported ? "none" : "auto" }}
-              onPointerDown={isNudgeSupported ? handleSvgPointerDown : undefined}
-              onPointerMove={isNudgeSupported ? handleSvgPointerMove : undefined}
-              onPointerUp={isNudgeSupported ? handleSvgPointerUp : undefined}
-              dangerouslySetInnerHTML={{ __html: rendered.svg }}
-            />
-
-            {activeSlide.chrome?.takeaways && activeSlide.chrome.takeaways.length > 0 && (
-              <aside
-                className="canvas-takeaways"
-                style={{
-                  background: tokens.surface,
-                  borderColor: tokens.border,
-                  borderLeftColor: tokens.navy,
-                }}
-              >
-                {activeSlide.chrome.takeaways.map((tk, i) => (
-                  <div key={i} className="takeaway">
-                    <strong style={{ color: tokens.navy }}>{tk.lead}</strong> {tk.text}
+                      setDragSlideIdx(null);
+                    }}
+                    onDragEnd={() => setDragSlideIdx(null)}
+                  >
+                    <div className="slide-thumb-frame" style={{ background: tokens.paper }}>
+                      <span className="slide-num-pill">{String(i + 1).padStart(2, "0")}</span>
+                      <div
+                        className="slide-thumb-svg"
+                        dangerouslySetInnerHTML={{ __html: slideThumbs[i] ?? "" }}
+                      />
+                      <span className="slide-hover-actions">
+                        <button
+                          type="button"
+                          className="thumb-action-btn"
+                          aria-label="슬라이드 복제"
+                          title="복제"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            duplicateSlide(i);
+                          }}
+                        >
+                          ⧉
+                        </button>
+                        <button
+                          type="button"
+                          className="thumb-action-btn danger"
+                          aria-label="슬라이드 삭제"
+                          title="삭제"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            removeSlide(i);
+                          }}
+                        >
+                          ×
+                        </button>
+                      </span>
+                    </div>
+                    <div className="slide-thumb-caption">
+                      {KIND_LABELS[s.kind] ?? s.kind}
+                    </div>
                   </div>
                 ))}
-              </aside>
-            )}
+              </div>
+            </div>
 
-            <footer className="canvas-footer" style={{ borderTopColor: tokens.border, color: tokens.muted }}>
-              <span>
-                {activeSlide.chrome?.source ? `출처: ${activeSlide.chrome.source}` : ""}
-                {activeSlide.chrome?.note ? ` · ${activeSlide.chrome.note}` : ""}
-              </span>
-              <span style={{ fontWeight: 700, color: tokens.navy }}>{footerRight}</span>
-            </footer>
-          </article>
-
-          {isNudgeSupported && (
-            <div className="nudge-bar">
-              <span>
-                직접 드래그 또는 미세조정 (4px 그리드 · 선택:{" "}
-                <strong>{selectedNodeId ?? "노드 클릭/드래그"}</strong>)
-              </span>
-              {selectedNodeId && (
-                <>
-                  <button type="button" className="btn btn-light" onClick={() => nudgeNode(selectedNodeId, -8, 0)}>
-                    ← 8px
-                  </button>
-                  <button type="button" className="btn btn-light" onClick={() => nudgeNode(selectedNodeId, 8, 0)}>
-                    8px →
-                  </button>
-                  <button type="button" className="btn btn-light" onClick={() => nudgeNode(selectedNodeId, 0, -8)}>
-                    ↑ 8px
-                  </button>
-                  <button type="button" className="btn btn-light" onClick={() => nudgeNode(selectedNodeId, 0, 8)}>
-                    ↓ 8px
-                  </button>
+            <div className="rail-section rail-qa-footer">
+              <div className="rail-title" style={{ marginBottom: "6px" }}>
+                <span>자동 품질 검수</span>
+                <span
+                  data-testid="qa-score"
+                  className={`qa-badge ${qa.errorCount > 0 ? "warn" : ""}`}
+                >
+                  {qa.score} / 100
+                </span>
+              </div>
+              <div className="qa-summary-row">
+                <span>
+                  오류 {qa.errorCount} · 경고 {qa.warningCount}
+                </span>
+                {qa.findings.length > 0 && (
                   <button
                     type="button"
-                    className="btn btn-light"
-                    onClick={() =>
-                      commitDeck((prev) =>
-                        applyPatches(prev, [
-                          {
-                            op: "set-layout-override",
-                            slideId: activeSlide.id,
-                            elementId: selectedNodeId,
-                            override: { dx: 0, dy: 0 },
-                          },
-                        ]),
-                      )
-                    }
+                    data-testid="btn-qa-autofix"
+                    className="qa-autofix-btn"
+                    onClick={runQaAutoFix}
                   >
-                    위치 초기화
+                    원클릭 자동 교정
                   </button>
-                </>
-              )}
-            </div>
-          )}
-        </main>
-
-        {/* Right 5-Tab Inspector */}
-        <aside className="right-rail">
-          <div className="tabs">
-            <button
-              type="button"
-              className={`tab ${inspectorTab === "props" ? "active" : ""}`}
-              onClick={() => setInspectorTab("props")}
-            >
-              속성
-            </button>
-            <button
-              type="button"
-              className={`tab ${inspectorTab === "story" ? "active" : ""}`}
-              onClick={() => setInspectorTab("story")}
-            >
-              AI 기획
-            </button>
-            <button
-              type="button"
-              className={`tab ${inspectorTab === "data" ? "active" : ""}`}
-              onClick={() => setInspectorTab("data")}
-            >
-              CSV·마스터
-            </button>
-            <button
-              type="button"
-              className={`tab ${inspectorTab === "ir" ? "active" : ""}`}
-              onClick={() => setInspectorTab("ir")}
-            >
-              IR
-            </button>
-            <button
-              type="button"
-              className={`tab ${inspectorTab === "brand" ? "active" : ""}`}
-              onClick={() => setInspectorTab("brand")}
-            >
-              Brand
-            </button>
-          </div>
-
-          {inspectorTab === "props" && (
-            <div className="inspector-body">
-              <div className="field">
-                <label htmlFor="kicker-input">섹션 Kicker</label>
-                <input
-                  id="kicker-input"
-                  value={activeSlide.chrome?.kicker ?? ""}
-                  onChange={(e) => updateChromeField({ kicker: e.target.value })}
-                />
+                )}
               </div>
-              <div className="field">
-                <label htmlFor="title-input">액션 타이틀 (Action Title)</label>
-                <textarea
-                  id="title-input"
-                  style={{ minHeight: "76px" }}
-                  value={activeSlide.chrome?.actionTitle ?? ""}
-                  onChange={(e) => updateChromeField({ actionTitle: e.target.value })}
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="hl-input">강조 구문 (Accent Highlight)</label>
-                <input
-                  id="hl-input"
-                  value={activeSlide.chrome?.highlightPhrase ?? ""}
-                  onChange={(e) => updateChromeField({ highlightPhrase: e.target.value })}
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="source-input">출처 (Source)</label>
-                <input
-                  id="source-input"
-                  value={activeSlide.chrome?.source ?? ""}
-                  onChange={(e) => updateChromeField({ source: e.target.value })}
-                />
-              </div>
-
-              <div className="field">
-                <label>핵심 브랜드 토큰 (실시간 WCAG AA 검수)</label>
-                <div className="token-grid">
-                  {(["navy", "accent", "positive", "alert"] as const).map((key) => {
-                    const ratio = contrastRatio(tokens[key], tokens.paper).toFixed(1);
-                    return (
-                      <div key={key} className="token-chip">
-                        <span className="swatch" style={{ background: tokens[key] }} />
-                        <span>
-                          {key} ({ratio}:1)
-                        </span>
-                      </div>
-                    );
-                  })}
+              {autoFixNotice && (
+                <div className="qa-item" data-testid="qa-autofix-notice" style={{ marginTop: "6px" }}>
+                  {autoFixNotice}
                 </div>
-              </div>
-            </div>
-          )}
-
-          {inspectorTab === "story" && (
-            <div className="inspector-body">
-              <div className="field">
-                <label htmlFor="storyline-brief">기획안 · 회의록 → 멀티슬라이드 자동 생성</label>
-                <textarea
-                  id="storyline-brief"
-                  data-testid="storyline-input"
-                  style={{ minHeight: "170px" }}
-                  value={storyBrief}
-                  onChange={(e) => setStoryBrief(e.target.value)}
-                />
-              </div>
-              <button
-                type="button"
-                data-testid="btn-generate-storyline"
-                className="btn btn-primary"
-                onClick={runStorylineGenerator}
-              >
-                멀티슬라이드 덱 자동 생성 (5장)
-              </button>
-              {storyLog.length > 0 && (
-                <div className="qa-list" data-testid="storyline-log">
-                  {storyLog.map((line, i) => (
-                    <div key={i} className="qa-item">
-                      {line}
+              )}
+              {qa.findings.length === 0 ? (
+                <div className="qa-ok-line">명암비 · 그리드 · 수치 검산 통과</div>
+              ) : (
+                <div className="qa-list">
+                  {qa.findings.slice(0, 4).map((f) => (
+                    <div key={f.id} className={`qa-item ${f.severity}`}>
+                      <strong>[{f.category}]</strong> {f.message}
                     </div>
                   ))}
                 </div>
               )}
             </div>
-          )}
+          </aside>
 
-          {inspectorTab === "data" && (
-            <div className="inspector-body">
-              <div className="field">
-                <label htmlFor="master-company">슬라이드 마스터 · 회사명</label>
-                <input
-                  id="master-company"
-                  value={deck.master?.companyName ?? ""}
-                  onChange={(e) => updateMasterField({ companyName: e.target.value })}
-                />
-              </div>
-              <div className="token-grid">
-                <div className="field">
-                  <label htmlFor="master-conf">기밀 등급</label>
-                  <select
-                    id="master-conf"
-                    value={deck.master?.confidentiality ?? "NONE"}
-                    onChange={(e) =>
-                      updateMasterField({
-                        confidentiality: e.target.value as SlideMaster["confidentiality"],
-                      })
-                    }
-                  >
-                    <option value="NONE">표시 안 함</option>
-                    <option value="대외비">대외비</option>
-                    <option value="사내한">사내한</option>
-                    <option value="CONFIDENTIAL">CONFIDENTIAL</option>
-                    <option value="INTERNAL">INTERNAL</option>
-                  </select>
-                </div>
-                <div className="field">
-                  <label htmlFor="master-font">PPTX 폰트</label>
-                  <select
-                    id="master-font"
-                    value={deck.master?.pptxFontFace ?? "Malgun Gothic"}
-                    onChange={(e) =>
-                      updateMasterField({
-                        pptxFontFace: e.target.value as SlideMaster["pptxFontFace"],
-                      })
-                    }
-                  >
-                    <option value="Malgun Gothic">맑은 고딕 (안전)</option>
-                    <option value="Pretendard">Pretendard</option>
-                    <option value="NanumGothic">나눔고딕</option>
-                    <option value="Calibri">Calibri</option>
-                  </select>
-                </div>
+          {/* Center Serene 16:9 Canvas Stage + Floating Bottom ⌘K Command Bar */}
+          <main className="stage-wrap">
+            <div className="stage-scroll">
+              <div className="stage-bar">
+                <span className="stage-breadcrumb">
+                  <strong>{String(activeIdx + 1).padStart(2, "0")}</strong> / {deck.slides.length} ·{" "}
+                  {activeKindLabel}
+                </span>
+                <span className="stage-status">
+                  {exportStatus ||
+                    (isNudgeSupported
+                      ? "요소를 드래그해 위치 조정 · 제목 더블클릭 편집"
+                      : `${activeThemeLabel} · 제목 더블클릭 편집`)}
+                </span>
               </div>
 
-              <hr style={{ border: 0, borderTop: "1px solid var(--ui-border)", margin: "4px 0" }} />
+              <div className="stage-canvas-frame">
+                <article
+                  className={`slide-canvas ${zoomMode === "fit" ? "fit" : "custom-zoom"}`}
+                  style={{
+                    background: tokens.paper,
+                    borderTop: `4px solid ${tokens.navy}`,
+                    color: tokens.ink,
+                    fontFamily: tokens.fontSans,
+                    ...(zoomMode === "custom"
+                      ? { width: `${Math.round((1120 * zoomPct) / 100)}px` }
+                      : {}),
+                  }}
+                >
+                  <header className="canvas-header" style={{ borderBottomColor: tokens.border }}>
+                    <div className="canvas-meta">
+                      <span className="canvas-kicker" style={{ color: tokens.accent }}>
+                        {activeSlide.chrome?.kicker}
+                      </span>
+                      <span style={{ display: "inline-flex", gap: "6px", alignItems: "center" }}>
+                        {deck.master?.confidentiality && deck.master.confidentiality !== "NONE" && (
+                          <span
+                            className="canvas-badge"
+                            data-testid="master-conf-badge"
+                            style={{
+                              color: tokens.alert,
+                              background: tokens.alertTint,
+                              border: `1px solid ${tokens.alert}`,
+                            }}
+                          >
+                            {deck.master.confidentiality}
+                          </span>
+                        )}
+                        {activeSlide.chrome?.badge && (
+                          <span
+                            className="canvas-badge"
+                            style={{
+                              color: tokens.navy,
+                              background: tokens.surface,
+                              border: `1px solid ${tokens.border}`,
+                            }}
+                          >
+                            {activeSlide.chrome.badge}
+                          </span>
+                        )}
+                      </span>
+                    </div>
 
-              <div className="field">
-                <label htmlFor="csv-editor">
-                  실시간 CSV/TSV 데이터 바인딩 ({activeSlide.kind})
-                </label>
-                {!isCsvSupported ? (
-                  <div className="qa-item">
-                    CSV 데이터 바인딩은 <strong>bar-chart(12번)</strong>,{" "}
-                    <strong>roadmap-waterfall(3번)</strong>, <strong>gantt(10번)</strong> 슬라이드에서 활성화됩니다.
-                  </div>
-                ) : (
-                  <>
-                    <textarea
-                      id="csv-editor"
-                      className="code"
-                      style={{ minHeight: "150px" }}
-                      value={csvText}
-                      onChange={(e) => setCsvText(e.target.value)}
-                    />
-                    <button
-                      type="button"
-                      data-testid="btn-apply-csv"
-                      className="btn btn-primary"
-                      onClick={applyCsvBinding}
-                    >
-                      CSV 데이터 즉시 반영
-                    </button>
-                    {csvStatus && (
-                      <div className="qa-item" data-testid="csv-status">
-                        {csvStatus}
-                      </div>
+                    {editingTitle ? (
+                      <input
+                        autoFocus
+                        data-testid="inline-title-input"
+                        value={inlineTitleDraft}
+                        onChange={(e) => setInlineTitleDraft(e.target.value)}
+                        onBlur={() => {
+                          if (inlineTitleDraft.trim()) {
+                            updateChromeField({ actionTitle: inlineTitleDraft.trim() });
+                          }
+                          setEditingTitle(false);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            if (inlineTitleDraft.trim()) {
+                              updateChromeField({ actionTitle: inlineTitleDraft.trim() });
+                            }
+                            setEditingTitle(false);
+                          } else if (e.key === "Escape") {
+                            setEditingTitle(false);
+                          }
+                        }}
+                        style={{
+                          width: "100%",
+                          fontSize: "20px",
+                          fontWeight: 700,
+                          color: tokens.navy,
+                          border: `1.5px solid ${tokens.accent}`,
+                          borderRadius: "6px",
+                          padding: "2px 8px",
+                          background: tokens.accentTint,
+                        }}
+                      />
+                    ) : (
+                      <h1
+                        className="canvas-title"
+                        data-testid="canvas-action-title"
+                        title="더블클릭하여 핵심 메시지 편집"
+                        style={{ color: tokens.navy, cursor: "text" }}
+                        onDoubleClick={() => {
+                          setInlineTitleDraft(titleText);
+                          setEditingTitle(true);
+                        }}
+                      >
+                        {titleParts.length === 3 ? (
+                          <>
+                            {titleParts[0]}
+                            <span style={{ color: tokens.accent }}>{titleParts[1]}</span>
+                            {titleParts[2]}
+                          </>
+                        ) : (
+                          titleParts[0]
+                        )}
+                      </h1>
                     )}
-                  </>
-                )}
+                  </header>
+
+                  <div
+                    ref={svgContainerRef}
+                    className="canvas-svg"
+                    style={{ touchAction: isNudgeSupported ? "none" : "auto" }}
+                    onPointerDown={isNudgeSupported ? handleSvgPointerDown : undefined}
+                    onPointerMove={isNudgeSupported ? handleSvgPointerMove : undefined}
+                    onPointerUp={isNudgeSupported ? handleSvgPointerUp : undefined}
+                    dangerouslySetInnerHTML={{ __html: rendered.svg }}
+                  />
+
+                  {activeSlide.chrome?.takeaways && activeSlide.chrome.takeaways.length > 0 && (
+                    <aside
+                      className="canvas-takeaways"
+                      style={{
+                        background: tokens.surface,
+                        borderColor: tokens.border,
+                        borderLeftColor: tokens.navy,
+                      }}
+                    >
+                      {activeSlide.chrome.takeaways.map((tk, i) => (
+                        <div key={i} className="takeaway">
+                          <strong style={{ color: tokens.navy }}>{tk.lead}</strong> {tk.text}
+                        </div>
+                      ))}
+                    </aside>
+                  )}
+
+                  <footer className="canvas-footer" style={{ borderTopColor: tokens.border, color: tokens.muted }}>
+                    <span>
+                      {activeSlide.chrome?.source ? `출처: ${activeSlide.chrome.source}` : ""}
+                      {activeSlide.chrome?.note ? ` · ${activeSlide.chrome.note}` : ""}
+                    </span>
+                    <span style={{ fontWeight: 700, color: tokens.navy }}>{footerRight}</span>
+                  </footer>
+                </article>
               </div>
             </div>
-          )}
 
-          {inspectorTab === "ir" && (
-            <div className="inspector-body">
-              <div className="field">
-                <label htmlFor="ir-json-editor">활성 슬라이드 IR JSON (Zod 실시간 검증)</label>
-                <textarea
-                  id="ir-json-editor"
-                  className="code"
-                  value={irText}
-                  onChange={(e) => setIrText(e.target.value)}
+            {/* Floating Bottom Frosted ⌘K Smart Patch Bar */}
+            <div className="floating-cmd-dock">
+              {cmdFeedback && (
+                <div className="floating-cmd-toast" data-testid="smart-patch-feedback">
+                  {cmdFeedback}
+                </div>
+              )}
+              <div className="floating-cmd-bar">
+                <kbd className="cmd-kbd">⌘K</kbd>
+                <input
+                  ref={cmdInputRef}
+                  data-testid="smart-patch-input"
+                  className="floating-cmd-input"
+                  value={cmdText}
+                  onChange={(e) => setCmdText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") runSmartPatch();
+                  }}
+                  placeholder="자연어로 편집 (예: 삼성 블루 테마 적용 / 리스크 추가 / 비교표 추가)"
                 />
+                <button
+                  type="button"
+                  data-testid="btn-smart-patch"
+                  className="floating-cmd-run"
+                  onClick={runSmartPatch}
+                >
+                  실행
+                </button>
               </div>
-              {irError && <div className="error-box">{irError}</div>}
-              <button type="button" className="btn btn-light active" onClick={applyIrJson}>
-                IR 패치 적용하기
+            </div>
+          </main>
+
+          {/* Right Contextual 4-Tab Inspector */}
+          <aside className="right-rail">
+            <div className="tabs">
+              <button
+                type="button"
+                className={`tab ${inspectorTab === "props" ? "active" : ""}`}
+                onClick={() => setInspectorTab("props")}
+              >
+                디자인
+              </button>
+              <button
+                type="button"
+                className={`tab ${inspectorTab === "story" ? "active" : ""}`}
+                onClick={() => setInspectorTab("story")}
+              >
+                AI 기획
+              </button>
+              <button
+                type="button"
+                className={`tab ${inspectorTab === "data" ? "active" : ""}`}
+                onClick={() => setInspectorTab("data")}
+              >
+                데이터
+              </button>
+              <button
+                type="button"
+                className={`tab ${inspectorTab === "brand" ? "active" : ""}`}
+                onClick={() => setInspectorTab("brand")}
+              >
+                브랜드
               </button>
             </div>
-          )}
+
+            {inspectorTab === "props" && (
+              <div className="inspector-body">
+                {/* Contextual Card: Node Position Nudge (only when node selected) */}
+                {isNudgeSupported && selectedNodeId && (
+                  <div className="context-card" data-testid="contextual-node-card">
+                    <div className="context-card-head">
+                      <span>선택된 요소 위치 (4px)</span>
+                      <code>{selectedNodeId}</code>
+                    </div>
+                    <div className="context-nudge-grid">
+                      <button type="button" className="mini-pill-btn" onClick={() => nudgeNode(selectedNodeId, -8, 0)}>
+                        ← 8px
+                      </button>
+                      <button type="button" className="mini-pill-btn" onClick={() => nudgeNode(selectedNodeId, 8, 0)}>
+                        8px →
+                      </button>
+                      <button type="button" className="mini-pill-btn" onClick={() => nudgeNode(selectedNodeId, 0, -8)}>
+                        ↑ 8px
+                      </button>
+                      <button type="button" className="mini-pill-btn" onClick={() => nudgeNode(selectedNodeId, 0, 8)}>
+                        ↓ 8px
+                      </button>
+                      <button
+                        type="button"
+                        className="mini-pill-btn"
+                        style={{ gridColumn: "span 2" }}
+                        onClick={() =>
+                          commitDeck((prev) =>
+                            applyPatches(prev, [
+                              {
+                                op: "set-layout-override",
+                                slideId: activeSlide.id,
+                                elementId: selectedNodeId,
+                                override: { dx: 0, dy: 0 },
+                              },
+                            ]),
+                          )
+                        }
+                      >
+                        위치 초기화
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Contextual Card: Quick CSV Jump for data-bound slides */}
+                {isCsvSupported && (
+                  <button
+                    type="button"
+                    className="context-shortcut-btn"
+                    onClick={() => setInspectorTab("data")}
+                  >
+                    <span>이 차트는 CSV 데이터를 지원합니다</span>
+                    <strong>데이터 편집 →</strong>
+                  </button>
+                )}
+
+                <div className="field">
+                  <label htmlFor="kicker-input">섹션 머리글</label>
+                  <input
+                    id="kicker-input"
+                    value={activeSlide.chrome?.kicker ?? ""}
+                    onChange={(e) => updateChromeField({ kicker: e.target.value })}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="title-input">핵심 메시지 (액션 타이틀)</label>
+                  <textarea
+                    id="title-input"
+                    style={{ minHeight: "76px" }}
+                    value={activeSlide.chrome?.actionTitle ?? ""}
+                    onChange={(e) => updateChromeField({ actionTitle: e.target.value })}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="hl-input">강조 구문</label>
+                  <input
+                    id="hl-input"
+                    value={activeSlide.chrome?.highlightPhrase ?? ""}
+                    onChange={(e) => updateChromeField({ highlightPhrase: e.target.value })}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="source-input">출처</label>
+                  <input
+                    id="source-input"
+                    value={activeSlide.chrome?.source ?? ""}
+                    onChange={(e) => updateChromeField({ source: e.target.value })}
+                  />
+                </div>
+
+                <div className="field">
+                  <label>브랜드 팔레트 · 명암비 검수</label>
+                  <div className="token-grid">
+                    {(["navy", "accent", "positive", "alert"] as const).map((key) => {
+                      const ratio = contrastRatio(tokens[key], tokens.paper).toFixed(1);
+                      return (
+                        <div key={key} className="token-chip">
+                          <span className="swatch" style={{ background: tokens[key] }} />
+                          <span>
+                            {key} ({ratio}:1)
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Progressive Disclosure: Developer IR JSON Editor */}
+                <div className="dev-disclosure">
+                  <button
+                    type="button"
+                    className="dev-disclosure-toggle"
+                    data-testid="btn-toggle-ir-editor"
+                    onClick={() => setShowIrCode((v) => !v)}
+                  >
+                    <span>고급 · 개발자 IR 코드 편집</span>
+                    <span>{showIrCode ? "접기 ▴" : "열기 ▾"}</span>
+                  </button>
+                  {showIrCode && (
+                    <div className="dev-disclosure-body">
+                      <textarea
+                        id="ir-json-editor"
+                        className="code"
+                        value={irText}
+                        onChange={(e) => setIrText(e.target.value)}
+                      />
+                      {irError && <div className="error-box">{irError}</div>}
+                      <button type="button" className="btn btn-light active" onClick={applyIrJson}>
+                        IR 패치 적용하기
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {inspectorTab === "story" && (
+              <div className="inspector-body">
+                <div className="field">
+                  <label htmlFor="storyline-brief">기획안 · 회의록 → 멀티슬라이드 자동 생성</label>
+                  <textarea
+                    id="storyline-brief"
+                    data-testid="storyline-input"
+                    style={{ minHeight: "170px" }}
+                    value={storyBrief}
+                    onChange={(e) => setStoryBrief(e.target.value)}
+                  />
+                </div>
+                <button
+                  type="button"
+                  data-testid="btn-generate-storyline"
+                  className="portal-btn portal-btn-primary"
+                  onClick={runStorylineGenerator}
+                >
+                  멀티슬라이드 덱 자동 생성 (5장)
+                </button>
+                {storyLog.length > 0 && (
+                  <div className="qa-list" data-testid="storyline-log">
+                    {storyLog.map((line, i) => (
+                      <div key={i} className="qa-item">
+                        {line}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {inspectorTab === "data" && (
+              <div className="inspector-body">
+                <div className="field">
+                  <label htmlFor="master-company">슬라이드 마스터 · 회사명</label>
+                  <input
+                    id="master-company"
+                    value={deck.master?.companyName ?? ""}
+                    onChange={(e) => updateMasterField({ companyName: e.target.value })}
+                  />
+                </div>
+                <div className="token-grid">
+                  <div className="field">
+                    <label htmlFor="master-conf">기밀 등급</label>
+                    <select
+                      id="master-conf"
+                      value={deck.master?.confidentiality ?? "NONE"}
+                      onChange={(e) =>
+                        updateMasterField({
+                          confidentiality: e.target.value as SlideMaster["confidentiality"],
+                        })
+                      }
+                    >
+                      <option value="NONE">표시 안 함</option>
+                      <option value="대외비">대외비</option>
+                      <option value="사내한">사내한</option>
+                      <option value="CONFIDENTIAL">CONFIDENTIAL</option>
+                      <option value="INTERNAL">INTERNAL</option>
+                    </select>
+                  </div>
+                  <div className="field">
+                    <label htmlFor="master-font">PPTX 폰트</label>
+                    <select
+                      id="master-font"
+                      value={deck.master?.pptxFontFace ?? "Malgun Gothic"}
+                      onChange={(e) =>
+                        updateMasterField({
+                          pptxFontFace: e.target.value as SlideMaster["pptxFontFace"],
+                        })
+                      }
+                    >
+                      <option value="Malgun Gothic">맑은 고딕 (안전)</option>
+                      <option value="Pretendard">Pretendard</option>
+                      <option value="NanumGothic">나눔고딕</option>
+                      <option value="Calibri">Calibri</option>
+                    </select>
+                  </div>
+                </div>
+
+                <hr style={{ border: 0, borderTop: "1px solid var(--ui-border)", margin: "4px 0" }} />
+
+                <div className="field">
+                  <label htmlFor="csv-editor">
+                    실시간 CSV/TSV 데이터 바인딩 ({activeKindLabel})
+                  </label>
+                  {!isCsvSupported ? (
+                    <div className="qa-item">
+                      CSV 데이터 바인딩은 <strong>막대차트</strong>,{" "}
+                      <strong>로드맵 &amp; 수익 브리지</strong>, <strong>간트 차트</strong> 슬라이드에서 활성화됩니다.
+                    </div>
+                  ) : (
+                    <>
+                      <textarea
+                        id="csv-editor"
+                        className="code"
+                        style={{ minHeight: "150px" }}
+                        value={csvText}
+                        onChange={(e) => setCsvText(e.target.value)}
+                      />
+                      <button
+                        type="button"
+                        data-testid="btn-apply-csv"
+                        className="portal-btn portal-btn-primary"
+                        onClick={applyCsvBinding}
+                      >
+                        CSV 데이터 즉시 반영
+                      </button>
+                      {csvStatus && (
+                        <div className="qa-item" data-testid="csv-status">
+                          {csvStatus}
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
 
           {inspectorTab === "brand" && (
             <div className="inspector-body">
@@ -1802,7 +1965,6 @@ export function App(): React.ReactElement {
           )}
         </aside>
       </div>
-        </>
       )}
     </div>
   );
