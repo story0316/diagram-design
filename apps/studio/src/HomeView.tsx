@@ -22,38 +22,38 @@ interface HomeViewProps {
 }
 
 const HERO_SHOWCASE_KINDS: ReadonlyArray<{ kind: DiagramKind; label: string }> = [
-  { kind: "roadmap-waterfall", label: "로드맵 & Waterfall" },
-  { kind: "architecture", label: "시스템 아키텍처" },
-  { kind: "kpi-dashboard", label: "KPI 스코어카드" },
-  { kind: "comparison-table", label: "경쟁·대안 비교표" },
-  { kind: "risk-heatmap", label: "리스크 히트맵" },
+  { kind: "roadmap-waterfall", label: "수익 브리지" },
+  { kind: "architecture", label: "시스템 구조도" },
+  { kind: "kpi-dashboard", label: "KPI 대시보드" },
+  { kind: "comparison-table", label: "대안 비교표" },
+  { kind: "risk-heatmap", label: "리스크 매트릭스" },
 ];
 
-const PLATFORM_LAYERS = [
+const PLATFORM_PILLARS = [
   {
-    layer: "LAYER 01 · IR",
-    title: "통합 도식 IR & AI 스토리라인",
-    desc: "21종 Zod 검증 스키마, 7종 기업 CI 테마, .potx 바이너리 추출, 기획안→멀티슬라이드 컴파일",
+    step: "01",
+    title: "기획안에서 초안까지",
+    desc: "핵심 문장만 입력하면 21종 표준 도식 중 최적의 구성을 골라 임원 보고서 초안을 자동 생성합니다.",
   },
   {
-    layer: "LAYER 02 · LAYOUT",
-    title: "결정론적 4px 레이아웃 엔진",
-    desc: "한/영 글자폭 메트릭(keep-all), r=8 직교 라우터, 마우스 드래그 시 실시간 엣지 재라우팅",
+    step: "02",
+    title: "4px 정밀 레이아웃",
+    desc: "한국어 어절 줄바꿈과 직교 연결선 라우팅을 자동 계산하며, 마우스로 드래그해도 선이 깨지지 않습니다.",
   },
   {
-    layer: "LAYER 03 · QA",
-    title: "실시간 디자인 거버넌스 & Auto-Fix",
-    desc: "WCAG AA 명암비, Brand Lock 통제, Waterfall·Harvey·Funnel 수치 검산, 원클릭 자동 교정",
+    step: "03",
+    title: "자동 품질·브랜드 검수",
+    desc: "명암비, 기업 CI 잠금, 재무·가중치 합계를 실시간 검산하고 원클릭으로 자동 교정합니다.",
   },
   {
-    layer: "LAYER 04 · EXPORT",
-    title: "무손실 멀티타깃 출력",
-    desc: "네이티브 편집 가능 PPTX(Native OOXML 차트), PPT-Safe SVG, Figma Variables, 2× PNG, PDF",
+    step: "04",
+    title: "깨짐 없는 멀티 내보내기",
+    desc: "PowerPoint 네이티브 편집 도형·차트, 고해상도 PNG, Figma 프레임, 인쇄용 PDF까지 한 번에 출력합니다.",
   },
   {
-    layer: "LAYER 05 · ECOSYSTEM",
-    title: "Studio · MCP · API · GitOps",
-    desc: "3-Way 웹 스튜디오, 14종 공식 MCP 도구, 헤드리스 REST API, PR 자동 아키텍처 Diff 봇",
+    step: "05",
+    title: "코드베이스 연동 · 자동화",
+    desc: "리포지토리 구조에서 아키텍처를 자동 갱신하고, AI 에이전트(MCP)·REST API로 워크플로를 연결합니다.",
   },
 ];
 
@@ -85,22 +85,21 @@ export function HomeView({
 
   return (
     <div className="portal-page" data-testid="view-home">
-      {/* Executive Editorial Hero */}
+      {/* Editorial Hero */}
       <section className="hero-section">
         <div className="hero-grid">
           <div className="hero-copy">
             <p className="hero-eyebrow" style={{ color: tokens.accent }}>
-              DESIGN-SYSTEM-FIRST VISUAL PLATFORM · IR v1.0
+              DIAGRAM DESIGN PLATFORM
             </p>
             <h1 className="hero-title" style={{ color: tokens.navy }}>
-              한국어 컨설팅 보고서와 시스템 아키텍처를
+              임원 보고서와 아키텍처를
               <br />
-              단일 IR에서 편집 가능 PPTX까지
+              한 번의 설계로 PPTX까지
             </h1>
             <p className="hero-desc">
-              21종의 전략·아키텍처·데이터 도식을 4px 정밀 그리드와 실시간 QA 자동 교정으로
-              컴파일합니다. 웹 스튜디오에서 직접 드래그해 다듬고, 깨짐 없는 네이티브
-              PowerPoint·Figma·PNG·PDF로 즉시 내보내세요.
+              21종의 전략·아키텍처·데이터 도식을 4px 정밀 그리드와 자동 품질 검수로 완성합니다.
+              스튜디오에서 직접 다듬고, 깨짐 없는 편집 가능 PowerPoint와 Figma로 바로 내보내세요.
             </p>
 
             <div className="hero-actions">
@@ -110,7 +109,8 @@ export function HomeView({
                 data-testid="home-open-studio"
                 onClick={() => onOpenStudio(false)}
               >
-                스튜디오 시작 ({activeDeckSlideCount}장 편집 중)
+                스튜디오 시작
+                <span className="btn-count-pill">{activeDeckSlideCount}장</span>
               </button>
               <button
                 type="button"
@@ -118,21 +118,21 @@ export function HomeView({
                 data-testid="home-open-storyline"
                 onClick={() => onOpenStudio(true)}
               >
-                AI 기획안 → 5장 자동 생성
+                AI 기획안 자동 생성
               </button>
               <button
                 type="button"
-                className="portal-btn portal-btn-ghost"
+                className="portal-btn portal-btn-link"
                 data-testid="home-open-gallery"
                 onClick={onOpenGallery}
               >
-                21종 템플릿 갤러리 보기
+                템플릿 둘러보기 →
               </button>
             </div>
 
             <dl className="hero-metrics">
               <div className="metric-item">
-                <dt>지원 도식</dt>
+                <dt>도식 템플릿</dt>
                 <dd>{DIAGRAM_KINDS.length}종</dd>
               </div>
               <div className="metric-item">
@@ -144,11 +144,11 @@ export function HomeView({
                 <dd>{DOMAIN_ICONS.length}종</dd>
               </div>
               <div className="metric-item">
-                <dt>MCP 에이전트 도구</dt>
+                <dt>자동화 도구</dt>
                 <dd>14개</dd>
               </div>
               <div className="metric-item">
-                <dt>현재 덱 QA</dt>
+                <dt>현재 덱 품질</dt>
                 <dd style={{ color: "var(--ui-positive)" }}>{activeQaScore}/100</dd>
               </div>
             </dl>
@@ -173,7 +173,7 @@ export function HomeView({
               className="hero-preview-frame"
               style={{
                 background: tokens.paper,
-                borderTop: `4px solid ${tokens.navy}`,
+                borderTop: `3px solid ${tokens.navy}`,
               }}
             >
               <div className="hero-preview-meta">
@@ -194,25 +194,30 @@ export function HomeView({
         </div>
       </section>
 
-      {/* Preset Decks Launcher */}
+      {/* Starter Preset Decks */}
       <section className="portal-section">
         <div className="section-head">
           <div>
-            <p className="section-kicker">STARTER PRESET DECKS</p>
-            <h2 className="section-title">목적별 표준 프리셋 덱 바로 열기</h2>
+            <p className="section-kicker">STARTER DECKS</p>
+            <h2 className="section-title">목적별 표준 프리셋으로 바로 시작</h2>
           </div>
           <button
             type="button"
-            className="portal-btn portal-btn-ghost"
+            className="portal-btn portal-btn-link"
             onClick={onOpenLivingArch}
           >
-            Living Architecture 허브 보기 →
+            아키텍처 허브 보기 →
           </button>
         </div>
 
         <div className="preset-grid">
           {presetThumbs.map((p) => (
-            <article key={p.id} className="preset-card" data-testid={`preset-card-${p.id}`}>
+            <article
+              key={p.id}
+              className="preset-card"
+              data-testid={`preset-card-${p.id}`}
+              onClick={() => onLoadPresetDeck(p.deck, 0)}
+            >
               <div className="preset-thumb" style={{ background: tokens.paper }}>
                 <div dangerouslySetInnerHTML={{ __html: p.svg }} />
               </div>
@@ -225,12 +230,14 @@ export function HomeView({
                 <p className="preset-desc">{p.subtitle}</p>
                 <button
                   type="button"
-                  className="portal-btn portal-btn-secondary"
-                  style={{ width: "100%", marginTop: "auto" }}
+                  className="preset-open-btn"
                   data-testid={`btn-load-preset-${p.id}`}
-                  onClick={() => onLoadPresetDeck(p.deck, 0)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onLoadPresetDeck(p.deck, 0);
+                  }}
                 >
-                  스튜디오에서 열기
+                  스튜디오에서 열기 →
                 </button>
               </div>
             </article>
@@ -238,18 +245,18 @@ export function HomeView({
         </div>
       </section>
 
-      {/* 5-Layer Platform Stack */}
+      {/* 5 Platform Capabilities */}
       <section className="portal-section">
         <div className="section-head">
           <div>
-            <p className="section-kicker">5-LAYER ARCHITECTURE</p>
-            <h2 className="section-title">단일 IR 기반 엔터프라이즈 플랫폼 구조</h2>
+            <p className="section-kicker">CRAFT &amp; PRECISION</p>
+            <h2 className="section-title">보고서 완성도를 높이는 5가지 핵심 설계</h2>
           </div>
         </div>
         <div className="layers-grid">
-          {PLATFORM_LAYERS.map((item) => (
-            <div key={item.layer} className="layer-card">
-              <span className="layer-code">{item.layer}</span>
+          {PLATFORM_PILLARS.map((item) => (
+            <div key={item.step} className="layer-card">
+              <span className="layer-code">{item.step}</span>
               <h3 className="layer-title">{item.title}</h3>
               <p className="layer-desc">{item.desc}</p>
             </div>

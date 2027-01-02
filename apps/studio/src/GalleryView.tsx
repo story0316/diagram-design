@@ -22,6 +22,12 @@ const CATEGORY_LABELS: Record<CategoryFilter, string> = {
   data: "데이터 · KPI",
 };
 
+const CATEGORY_BADGE: Record<Exclude<CategoryFilter, "all">, string> = {
+  consulting: "전략 · 컨설팅",
+  architecture: "아키텍처 · 프로세스",
+  data: "데이터 · KPI",
+};
+
 export function GalleryView({
   tokens,
   onEditKindInStudio,
@@ -50,7 +56,6 @@ export function GalleryView({
         const rendered = renderSlideSvg(slide, tokens);
         return {
           ...item,
-          badge: slide.chrome?.badge ?? item.kind.toUpperCase(),
           svg: rendered.svg,
         };
       }),
@@ -61,11 +66,11 @@ export function GalleryView({
     <div className="portal-page" data-testid="view-gallery">
       <header className="portal-subhero">
         <div>
-          <p className="section-kicker">21-KIND DETERMINISTIC CATALOG</p>
-          <h1 className="subhero-title">템플릿 갤러리 · 21종 실시간 SVG 프리뷰</h1>
+          <p className="section-kicker">TEMPLATE GALLERY</p>
+          <h1 className="subhero-title">21종 컨설팅 · 아키텍처 템플릿</h1>
           <p className="subhero-desc">
-            상단 테마 선택기를 바꾸면 모든 21종 템플릿이 선택한 기업 CI 팔레트로 즉시
-            재렌더링됩니다. 원하는 도식을 선택해 바로 스튜디오에서 편집하거나 현재 덱에 추가하세요.
+            상단 기업 CI 테마를 전환하면 모든 템플릿이 즉시 새 브랜드 팔레트로 적용됩니다.
+            카드를 클릭해 바로 스튜디오에서 편집하거나 현재 보고서에 추가하세요.
           </p>
         </div>
 
@@ -89,7 +94,7 @@ export function GalleryView({
             className="gallery-search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="도식 이름 또는 설명 검색 (예: 리스크, 스윔레인, waterfall)"
+            placeholder="도식 검색 (예: 리스크, 비교표, 스윔레인, 워터폴)"
           />
         </div>
       </header>
@@ -100,31 +105,41 @@ export function GalleryView({
             key={card.kind}
             className="gallery-card"
             data-testid={`gallery-card-${card.kind}`}
+            onClick={() => onEditKindInStudio(card.kind)}
           >
             <div className="gallery-thumb" style={{ background: tokens.paper }}>
               <div dangerouslySetInnerHTML={{ __html: card.svg }} />
+              <div className="gallery-thumb-hover">
+                <span>스튜디오에서 열기 →</span>
+              </div>
             </div>
             <div className="gallery-card-body">
               <div className="preset-meta-row">
-                <span className="preset-tag">{card.kind}</span>
-                <span className="preset-count">{card.category.toUpperCase()}</span>
+                <span className="preset-tag">{CATEGORY_BADGE[card.category]}</span>
+                <span className="preset-count">{card.kind}</span>
               </div>
               <h2 className="gallery-card-title">{card.label}</h2>
               <p className="gallery-card-desc">{card.description}</p>
               <div className="gallery-card-actions">
                 <button
                   type="button"
-                  className="portal-btn portal-btn-primary"
+                  className="gallery-action-edit"
                   data-testid={`btn-edit-kind-${card.kind}`}
-                  onClick={() => onEditKindInStudio(card.kind)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onEditKindInStudio(card.kind);
+                  }}
                 >
-                  이 도식으로 편집
+                  편집 열기
                 </button>
                 <button
                   type="button"
-                  className="portal-btn portal-btn-secondary"
+                  className="gallery-action-add"
                   data-testid={`btn-append-kind-${card.kind}`}
-                  onClick={() => onAppendKindToDeck(card.kind)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onAppendKindToDeck(card.kind);
+                  }}
                 >
                   + 덱에 추가
                 </button>

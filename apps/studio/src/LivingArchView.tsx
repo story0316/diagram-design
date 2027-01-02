@@ -61,15 +61,14 @@ export function LivingArchView({
     <div className="portal-page" data-testid="view-living-arch">
       <header className="portal-subhero">
         <div>
-          <p className="section-kicker">GITOPS LIVING ARCHITECTURE &amp; GOVERNANCE</p>
-          <h1 className="subhero-title">코드베이스 자동 추출 아키텍처 &amp; PR Diff 거버넌스</h1>
+          <p className="section-kicker">LIVING ARCHITECTURE &amp; GOVERNANCE</p>
+          <h1 className="subhero-title">코드베이스 아키텍처 &amp; 변경 거버넌스</h1>
           <p className="subhero-desc">
-            실제 리포지토리의 <code>apps/*</code> · <code>packages/*</code> 의존성 그래프를
-            위상 정렬 및 이행적 엣지 축약으로 컴파일한 Living Architecture입니다. GitHub
-            Actions에서 PR마다 드리프트 검증과 QA 점수를 자동 보고합니다.
+            실제 워크스페이스의 모듈 의존성에서 자동 추출된 시스템 아키텍처입니다. PR마다 구조
+            변화와 품질 점수를 자동 검증해 문서와 코드의 불일치를 방지합니다.
           </p>
         </div>
-        <div className="hero-actions" style={{ marginTop: "8px" }}>
+        <div className="hero-actions" style={{ marginBottom: 0 }}>
           <button
             type="button"
             className="portal-btn portal-btn-primary"
@@ -83,14 +82,14 @@ export function LivingArchView({
             className="portal-btn portal-btn-secondary"
             onClick={onExportLivingArchSvg}
           >
-            SVG 다운로드
+            SVG 내보내기
           </button>
           <button
             type="button"
-            className="portal-btn portal-btn-secondary"
+            className="portal-btn portal-btn-link"
             onClick={onExportLivingArchFigma}
           >
-            Figma Handoff JSON
+            Figma 핸드오프 →
           </button>
         </div>
       </header>
