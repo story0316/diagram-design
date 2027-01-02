@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from "react";
 import {
+  DIAGRAM_KINDS,
   DOMAIN_ICONS,
   EXTENDED_13_SAMPLE_DECK,
   MASTER_43_SAMPLE_DECK,
   type BrandTokens,
   type DeckIR,
+  type DiagramKind,
   type IconCategory,
 } from "@diagram-design/ir";
 import { renderSlideSvg } from "@diagram-design/layout";
@@ -17,10 +19,15 @@ interface LivingArchViewProps {
   onLoadLivingArchInStudio: (deck: DeckIR) => void;
   onExportLivingArchSvg: () => void;
   onExportLivingArchFigma: () => void;
+  onEditKindInStudio?: (kind: DiagramKind) => void;
   onNotify?: (msg: string) => void;
 }
 
 type ArchSubTab = "map" | "diff" | "icons";
+
+const KIND_LABELS: Record<string, string> = Object.fromEntries(
+  DIAGRAM_KINDS.map((k) => [k.kind, k.label]),
+);
 
 const ICON_CATEGORIES: ReadonlyArray<{ id: "all" | IconCategory; label: string }> = [
   { id: "all", label: "전체 (32)" },
@@ -34,11 +41,33 @@ const ICON_CATEGORIES: ReadonlyArray<{ id: "all" | IconCategory; label: string }
   { id: "governance", label: "Gov" },
 ];
 
+function extractKindFromDetails(details: string[], slideId: string): DiagramKind | null {
+  const joined = details.join(" ");
+  const backtickMatch = joined.match(/`([^`]+)`/);
+  if (backtickMatch && backtickMatch[1] in KIND_LABELS) {
+    return backtickMatch[1] as DiagramKind;
+  }
+  const found = DIAGRAM_KINDS.find((k) => slideId.includes(k.kind) || joined.includes(k.kind));
+  return found?.kind ?? null;
+}
+
+function formatDiffDetail(details: string[], matchedKind: DiagramKind | null): string {
+  const raw = details.join(" · ");
+  if (matchedKind) {
+    const label = KIND_LABELS[matchedKind] ?? matchedKind;
+    if (raw.includes("추가")) return `${label} 추가`;
+    if (raw.includes("삭제") || raw.includes("제거")) return `${label} 제거`;
+    return `${label} 변경`;
+  }
+  return raw.replace(/`/g, "");
+}
+
 export function LivingArchView({
   tokens,
   onLoadLivingArchInStudio,
   onExportLivingArchSvg,
   onExportLivingArchFigma,
+  onEditKindInStudio,
   onNotify,
 }: LivingArchViewProps): React.ReactElement {
   const [subTab, setSubTab] = useState<ArchSubTab>("map");
@@ -77,10 +106,7 @@ export function LivingArchView({
     <div className="portal-page portal-page-compact" data-testid="view-living-arch">
       <header className="portal-subhero portal-subhero-compact">
         <div className="subhero-head-row">
-          <div>
-            <p className="section-kicker">LIVING ARCHITECTURE &amp; GOVERNANCE</p>
-            <h1 className="subhero-title">시스템 아키텍처 &amp; 변경 추적</h1>
-          </div>
+          <h1 className="subhero-title">시스템 아키텍처 &amp; 변경 추적</h1>
           <div className="hero-actions" style={{ marginBottom: 0 }}>
             <button
               type="button"
@@ -107,8 +133,8 @@ export function LivingArchView({
           </div>
         </div>
 
-        {/* 3 Clean Sub-Tabs for Above-the-Fold Access */}
-        <div className="filter-pills" role="tablist" aria-label="아키텍처 허브 탭">
+        {/* 3 Clean Sub-Tabs — tight segmented control width */}
+        <div className="filter-pills filter-pills-fit" role="tablist" aria-label="아키텍처 허브 탭">
           <button
             type="button"
             role="tab"
@@ -196,26 +222,44 @@ export function LivingArchView({
         </section>
       )}
 
-      {/* Sub-Tab 2: Semantic IR PR Diff */}
+      {/* Sub-Tab 2: Semantic IR PR Diff (Korean labels + click to edit in Studio) */}
       {subTab === "diff" && (
         <section className="portal-section" data-testid="arch-panel-diff">
           <div className="gov-panel">
             <div className="section-head" style={{ marginBottom: "12px" }}>
-              <div>
-                <p className="section-kicker">SEMANTIC IR PR DIFF</p>
-                <h2 className="gov-title">
-                  13종 표준 덱 → 43종 마스터 덱 변경 감지 (+{semanticDiff.addedSlides}장)
-                </h2>
-              </div>
+              <h2 className="gov-title">
+                13종 표준 덱 → 43종 마스터 덱 변경 내역 (+{semanticDiff.addedSlides}장)
+              </h2>
             </div>
             <div className="diff-list" data-testid="living-diff-list">
-              {semanticDiff.entries.map((entry) => (
-                <div key={entry.slideId} className="diff-row">
-                  <span className={`diff-status ${entry.status}`}>{entry.status.toUpperCase()}</span>
-                  <span className="mono-cell">{entry.slideId}</span>
-                  <span className="diff-detail">{entry.details.join(" · ")}</span>
-                </div>
-              ))}
+              {semanticDiff.entries.map((entry) => {
+                const matchedKind = extractKindFromDetails(entry.details, entry.slideId);
+                const labelText = formatDiffDetail(entry.details, matchedKind);
+                const isClickable = Boolean(matchedKind && onEditKindInStudio);
+                const statusKr =
+                  entry.status === "added"
+                    ? "추가"
+                    : entry.status === "removed"
+                      ? "삭제"
+                      : "변경";
+                return isClickable ? (
+                  <button
+                    key={entry.slideId}
+                    type="button"
+                    className="diff-row diff-row-clickable"
+                    onClick={() => onEditKindInStudio?.(matchedKind!)}
+                  >
+                    <span className={`diff-status ${entry.status}`}>{statusKr}</span>
+                    <span className="diff-label-kr">{labelText}</span>
+                    <span className="diff-jump-hint">편집 →</span>
+                  </button>
+                ) : (
+                  <div key={entry.slideId} className="diff-row">
+                    <span className={`diff-status ${entry.status}`}>{statusKr}</span>
+                    <span className="diff-label-kr">{labelText}</span>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </section>
@@ -225,11 +269,8 @@ export function LivingArchView({
       {subTab === "icons" && (
         <section className="portal-section" data-testid="arch-panel-icons">
           <div className="section-head section-head-compact">
-            <div>
-              <p className="section-kicker">PPT-SAFE VECTOR ICON PACK</p>
-              <h2 className="section-title">도메인 아이콘 {DOMAIN_ICONS.length}종 (클릭 시 SVG 복사)</h2>
-            </div>
-            <div className="filter-pills">
+            <h2 className="section-title">도메인 아이콘 {DOMAIN_ICONS.length}종 (클릭 시 SVG 복사)</h2>
+            <div className="filter-pills filter-pills-fit">
               {ICON_CATEGORIES.map((c) => (
                 <button
                   key={c.id}

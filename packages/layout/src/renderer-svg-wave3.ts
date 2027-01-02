@@ -303,7 +303,7 @@ export function renderExecSummary(
     parts.push(`<rect x="${px}" y="${botY}" width="${colW}" height="${botH}" rx="8" fill="${isFocal ? t.accentTint : t.paper}" stroke="${isFocal ? t.accent : t.border}" stroke-width="${isFocal ? 1.8 : 1.1}"/>`);
     parts.push(`<rect x="${px}" y="${botY}" width="${colW}" height="34" rx="8" fill="${isFocal ? t.accent : t.navy}"/>`);
     parts.push(`<rect x="${px}" y="${botY + 26}" width="${colW}" height="8" fill="${isFocal ? t.accent : t.navy}"/>`);
-    parts.push(`<text x="${px + 14}" y="${botY + 22}" fill="#ffffff" font-size="12.5" font-weight="700" font-family="${sans}">0${idx + 1}. ${escapeXml(p.title)}</text>`);
+    parts.push(`<text x="${px + 14}" y="${botY + 22}" fill="#ffffff" font-size="12.5" font-weight="700" font-family="${sans}">0${idx + 1}. ${escapeXml(p.title.replace(/^\d+\.\s*/, ""))}</text>`);
     parts.push(`<rect x="${px + 14}" y="${botY + 46}" width="${colW - 28}" height="28" rx="6" fill="${t.surface}" stroke="${t.border}" stroke-width="0.9"/>`);
     parts.push(`<text x="${px + colW / 2}" y="${botY + 64}" fill="${isFocal ? t.accent : t.navy}" font-size="12" font-weight="800" font-family="${mono}" text-anchor="middle">${escapeXml(p.impact)}</text>`);
     parts.push(renderWrapped(p.detail, px + 14, botY + 96, colW - 32, 11.5, 17, t.ink, sans, 4));
@@ -684,8 +684,14 @@ export function renderVrioMatrix(
     parts.push(`<rect x="${padX}" y="${ry}" width="${tableW}" height="${rowH}" fill="${rowBg}" stroke="${t.border}" stroke-width="0.9"/>`);
 
     let x = padX;
-    // Resource name
-    parts.push(renderWrapped(res.name, x + 14, ry + snap4(rowH / 2) + 4, cols[0].w - 24, 12, 16, t.navy, sans, 2, { weight: 700 }));
+    // Resource name (vertically centered by wrapped line count)
+    const nameLines = wrapKoreanText(res.name, cols[0].w - 24, 12, 2);
+    const nameStartY = nameLines.length > 1 ? ry + snap4((rowH - 16) / 2) + 4 : ry + snap4(rowH / 2) + 4;
+    nameLines.forEach((line, li) => {
+      parts.push(
+        `<text x="${x + 14}" y="${nameStartY + li * 16}" fill="${t.navy}" font-size="12" font-weight="700" font-family="${sans}">${escapeXml(line)}</text>`,
+      );
+    });
     x += cols[0].w;
 
     // V, R, I, O boolean badges
@@ -707,8 +713,14 @@ export function renderVrioMatrix(
     parts.push(`<text x="${abx + (aw - 24) / 2}" y="${aby + 18}" fill="#ffffff" font-size="10.5" font-weight="700" font-family="${sans}" text-anchor="middle">${meta.label}</text>`);
     x += aw;
 
-    // Implication
-    parts.push(renderWrapped(res.implication, x + 14, ry + 26, cols[6].w - 28, 11, 15, t.ink, sans, 2));
+    // Implication (vertically centered by wrapped line count)
+    const impLines = wrapKoreanText(res.implication, cols[6].w - 28, 11, 2);
+    const impStartY = impLines.length > 1 ? ry + snap4((rowH - 16) / 2) + 4 : ry + snap4(rowH / 2) + 4;
+    impLines.forEach((line, li) => {
+      parts.push(
+        `<text x="${x + 14}" y="${impStartY + li * 15}" fill="${t.ink}" font-size="11" font-weight="500" font-family="${sans}">${escapeXml(line)}</text>`,
+      );
+    });
 
     bboxes.push({
       id: `vrio-${idx}`,

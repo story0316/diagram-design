@@ -175,7 +175,7 @@ export function renderExecSummaryPptx(
       radius: true,
     });
     h.addBox(slide, px, 224, colW, 34, { fill: p.focal ? t.accent : t.navy });
-    h.addText(slide, `0${idx + 1}. ${p.title}`, px + 12, 228, colW - 24, 26, {
+    h.addText(slide, `0${idx + 1}. ${p.title.replace(/^\d+\.\s*/, "")}`, px + 12, 228, colW - 24, 26, {
       size: 10.5,
       color: "#ffffff",
       bold: true,

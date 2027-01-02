@@ -462,7 +462,10 @@ export function SlideDataEditor({
 
     // Array of objects
     if (Array.isArray(val)) {
-      const defaultOpen = depth === 0 && val.length <= 4;
+      const topFieldCount = Object.keys(slide.data as Record<string, unknown>).filter(
+        (k) => k !== "id" && k !== "edges" && k !== "zones" && k !== "connections",
+      ).length;
+      const defaultOpen = depth === 0 && (val.length <= 4 || topFieldCount <= 2);
       const isOpen = openSections[pathKey] ?? defaultOpen;
       return (
         <div key={pathKey} className="sde-card">
@@ -539,7 +542,7 @@ export function SlideDataEditor({
     <div className="sde-root" data-testid="slide-data-editor">
       <div className="sde-header-banner">
         <strong>{kindLabel}</strong>
-        <span>JSON 없이 항목 직접 편집</span>
+        <span>항목 직접 편집</span>
       </div>
       {validationErr && <div className="sde-warn">{validationErr}</div>}
       <div className="sde-fields-stack">

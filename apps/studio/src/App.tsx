@@ -212,10 +212,12 @@ export function App(): React.ReactElement {
   const [nativeCharts, setNativeCharts] = useState(true);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [exportStatus, setExportStatus] = useState<string>("");
+  const [homeScrolled, setHomeScrolled] = useState(false);
   const [newSlideKind, setNewSlideKind] = useState<DiagramKind>("swot-matrix");
 
   const navigateTo = useCallback((nextView: PortalView) => {
     setView(nextView);
+    setHomeScrolled(false);
     setExportMenuOpen(false);
     setLibraryOpen(false);
     setPresenting(false);
@@ -438,6 +440,25 @@ export function App(): React.ReactElement {
     else if (activeSlide.kind === "gantt") setCsvText(SAMPLE_GANTT_CSV);
     setCsvStatus(null);
   }, [activeSlide.id, activeSlide.kind]);
+
+  // P0 #07 Auto-scroll active thumbnail into view inside Studio storyboard rail
+  useEffect(() => {
+    if (view !== "studio") return;
+    const raf = window.requestAnimationFrame(() => {
+      const container = document.querySelector('[data-testid="storyboard-list"]') as HTMLElement | null;
+      const el = container?.querySelector(`[data-slide-idx="${activeIdx}"]`) as HTMLElement | null;
+      if (container && el) {
+        if (container.scrollHeight > container.clientHeight) {
+          const targetTop = el.offsetTop - container.offsetTop - (container.clientHeight - el.offsetHeight) / 2;
+          container.scrollTop = Math.max(0, targetTop);
+        } else if (container.scrollWidth > container.clientWidth) {
+          const targetLeft = el.offsetLeft - container.offsetLeft - (container.clientWidth - el.offsetWidth) / 2;
+          container.scrollLeft = Math.max(0, targetLeft);
+        }
+      }
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [view, activeIdx, slideSearch]);
 
   // Keep activeIdx in bounds if deck shrunk
   useEffect(() => {
@@ -1164,6 +1185,32 @@ export function App(): React.ReactElement {
     setExportStatus(`'${KIND_LABELS[kind] ?? kind}' 슬라이드 추가 완료`);
   }
 
+  function handleRunHomeCommand(rawCmd: string): void {
+    const instruction = rawCmd.trim();
+    if (!instruction) return;
+    try {
+      const plan = planSmartPatch(deck, activeSlide.id, instruction);
+      const updated = applyPatches(deck, plan.ops);
+      commitDeck(updated);
+      if (updated.slides.length > deck.slides.length) {
+        setActiveIdx(updated.slides.length - 1);
+      }
+      navigateTo("studio");
+      setCmdFeedback(`적용 완료: ${plan.summary}`);
+      setExportStatus(`⌘K 실행: ${plan.summary}`);
+    } catch (err) {
+      navigateTo("studio");
+      setCmdFeedback(`오류: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+
+  function handleFocusCmdInStudio(): void {
+    navigateTo("studio");
+    window.setTimeout(() => {
+      cmdInputRef.current?.focus();
+    }, 60);
+  }
+
   function handleExportLivingArchSvg(): void {
     const svg = exportSlideSvg(LIVING_ARCH_RESULT.slide, tokens, { figmaGrouped: true });
     downloadBlob(svg, "image/svg+xml;charset=utf-8", "living-architecture.svg");
@@ -1360,24 +1407,31 @@ export function App(): React.ReactElement {
             </>
           )}
 
-          <select
-            className="select-top"
-            data-testid="select-global-theme"
-            aria-label="기업 CI 테마 선택"
-            value={deck.theme}
-            onChange={(e) => {
-              const nextTheme = e.target.value as ThemeId;
-              commitDeck((prev) =>
-                applyPatches(prev, [{ op: "set-theme", theme: nextTheme }]),
-              );
-            }}
-          >
-            {THEME_LIST.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.label}
-              </option>
-            ))}
-          </select>
+          <div className="theme-chip-wrap" title="기업 CI 테마 선택">
+            <span
+              className="theme-chip-dot"
+              style={{ background: tokens.accent }}
+              aria-hidden="true"
+            />
+            <select
+              className="select-top select-top-chip"
+              data-testid="select-global-theme"
+              aria-label="기업 CI 테마 선택"
+              value={deck.theme}
+              onChange={(e) => {
+                const nextTheme = e.target.value as ThemeId;
+                commitDeck((prev) =>
+                  applyPatches(prev, [{ op: "set-theme", theme: nextTheme }]),
+                );
+              }}
+            >
+              {THEME_LIST.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </div>
 
           {view === "studio" ? (
             <>
@@ -1441,13 +1495,13 @@ export function App(): React.ReactElement {
                     >
                       <div>
                         <strong>PowerPoint (.pptx)</strong>
-                        <span>편집 가능 도형 · 발표자 노트 · {deck.slides.length}장</span>
+                        <span>편집 가능 도형 · 발표자 노트</span>
                       </div>
-                      <span className="popover-badge">추천</span>
+                      <span className="popover-badge">전체 {deck.slides.length}장</span>
                     </button>
 
                     <label className="popover-toggle-row" title="PowerPoint 내부 Excel 데이터 편집이 가능한 네이티브 차트">
-                      <span>네이티브 Excel 차트</span>
+                      <span>Excel 연동 차트</span>
                       <input
                         type="checkbox"
                         data-testid="chk-native-charts"
@@ -1469,8 +1523,9 @@ export function App(): React.ReactElement {
                     >
                       <div>
                         <strong>고해상도 PNG (2×)</strong>
-                        <span>보고서·웹 삽입용 레티나 이미지</span>
+                        <span>보고서·웹 삽입용 이미지</span>
                       </div>
+                      <span className="popover-scope">현재 1장</span>
                     </button>
 
                     <button
@@ -1486,6 +1541,7 @@ export function App(): React.ReactElement {
                         <strong>벡터 SVG</strong>
                         <span>Figma·Illustrator 편집용</span>
                       </div>
+                      <span className="popover-scope">현재 1장</span>
                     </button>
 
                     <button
@@ -1498,9 +1554,10 @@ export function App(): React.ReactElement {
                       }}
                     >
                       <div>
-                        <strong>웹 프레젠테이션 (HTML)</strong>
+                        <strong>웹 공유 (HTML)</strong>
                         <span>설치 없이 브라우저 발표</span>
                       </div>
+                      <span className="popover-scope">전체 {deck.slides.length}장</span>
                     </button>
 
                     <button
@@ -1516,6 +1573,7 @@ export function App(): React.ReactElement {
                         <strong>인쇄용 PDF</strong>
                         <span>16:9 슬라이드 인쇄 레이아웃</span>
                       </div>
+                      <span className="popover-scope">전체 {deck.slides.length}장</span>
                     </button>
 
                     <button
@@ -1531,6 +1589,7 @@ export function App(): React.ReactElement {
                         <strong>Figma 내보내기</strong>
                         <span>디자인 토큰 + 16:9 프레임</span>
                       </div>
+                      <span className="popover-scope">전체 {deck.slides.length}장</span>
                     </button>
 
                     <div className="popover-divider" />
@@ -1574,6 +1633,17 @@ export function App(): React.ReactElement {
                 )}
               </div>
             </>
+          ) : view === "home" ? (
+            <button
+              type="button"
+              className={`topbar-scroll-cta ${homeScrolled ? "visible" : ""}`}
+              data-testid="topbar-open-studio"
+              tabIndex={homeScrolled ? 0 : -1}
+              aria-hidden={!homeScrolled}
+              onClick={() => handleOpenStudio(false)}
+            >
+              스튜디오 시작
+            </button>
           ) : (
             <button
               type="button"
@@ -1588,7 +1658,10 @@ export function App(): React.ReactElement {
       </header>
 
       {view === "home" && (
-        <div className="portal-scroll">
+        <div
+          className="portal-scroll home-scroll-canvas"
+          onScroll={(e) => setHomeScrolled(e.currentTarget.scrollTop > 220)}
+        >
           <HomeView
             tokens={tokens}
             activeDeckSlideCount={deck.slides.length}
@@ -1600,6 +1673,8 @@ export function App(): React.ReactElement {
             onLoadPresetDeck={handleLoadPresetDeck}
             onSelectSavedDeck={handleSelectSavedDeck}
             onEditKindInStudio={handleEditKindInStudio}
+            onRunHomeCommand={handleRunHomeCommand}
+            onFocusCmdInStudio={handleFocusCmdInStudio}
           />
         </div>
       )}
@@ -1621,6 +1696,7 @@ export function App(): React.ReactElement {
             onLoadLivingArchInStudio={(archDeck) => handleLoadPresetDeck(archDeck, 0)}
             onExportLivingArchSvg={handleExportLivingArchSvg}
             onExportLivingArchFigma={handleExportLivingArchFigma}
+            onEditKindInStudio={handleEditKindInStudio}
             onNotify={setExportStatus}
           />
         </div>
@@ -2397,12 +2473,14 @@ export function App(): React.ReactElement {
 
                 {/* #23 Speaker Notes Editor (synced to PPTX addNotes + Presentation Mode) */}
                 <div className="field">
-                  <label htmlFor="speaker-notes-input">발표자 노트 (PPTX · 발표모드 연동)</label>
+                  <label htmlFor="speaker-notes-input" title="PPTX 및 발표 모드와 자동 연동">
+                    발표자 노트
+                  </label>
                   <textarea
                     id="speaker-notes-input"
                     data-testid="input-speaker-notes"
                     style={{ minHeight: "58px" }}
-                    placeholder="발표 시 참고할 핵심 스크립트를 입력하세요..."
+                    placeholder="발표 스크립트 입력..."
                     value={activeSlide.chrome?.speakerNotes ?? ""}
                     onChange={(e) => updateChromeField({ speakerNotes: e.target.value })}
                   />
@@ -2468,7 +2546,7 @@ export function App(): React.ReactElement {
                     data-testid="btn-toggle-ir-editor"
                     onClick={() => setShowIrCode((v) => !v)}
                   >
-                    <span>고급 · 코드 편집 (JSON)</span>
+                    <span>코드 편집</span>
                     <span>{showIrCode ? "접기 ▴" : "열기 ▾"}</span>
                   </button>
                   {showIrCode && (
@@ -2489,11 +2567,11 @@ export function App(): React.ReactElement {
               </div>
             )}
 
-            {/* #20, #21 Upgraded AI 기획 Tab: 5 Executive Packs + SCQA Preview + Slide Count */}
+            {/* P0 #08 Compact 2-Col Consulting Packs + SCQA Preview + Slide Count */}
             {inspectorTab === "story" && (
               <div className="inspector-body">
                 <div className="field">
-                  <label>원클릭 컨설팅 보고서 팩 (SCQA)</label>
+                  <label>보고서 팩</label>
                   <div className="pack-pill-grid" data-testid="consulting-pack-list">
                     {CONSULTING_PACK_PRESETS.map((pack) => (
                       <button
@@ -2508,9 +2586,8 @@ export function App(): React.ReactElement {
                       >
                         <div className="pack-pill-top">
                           <strong>{pack.label}</strong>
-                          <span>{pack.tag}</span>
+                          <span>{pack.kinds.length}장</span>
                         </div>
-                        <p>{pack.summary}</p>
                       </button>
                     ))}
                   </div>
@@ -2518,6 +2595,7 @@ export function App(): React.ReactElement {
 
                 {/* SCQA Executive Structure Preview */}
                 <div className="scqa-preview-box" data-testid="scqa-preview-box">
+                  <div className="scqa-pack-summary">{selectedPack.summary}</div>
                   <div className="scqa-row"><strong>S</strong><span>{selectedPack.scqa.s}</span></div>
                   <div className="scqa-row"><strong>C</strong><span>{selectedPack.scqa.c}</span></div>
                   <div className="scqa-row"><strong>Q</strong><span>{selectedPack.scqa.q}</span></div>
@@ -2526,10 +2604,10 @@ export function App(): React.ReactElement {
                     type="button"
                     data-testid="btn-apply-pack"
                     className="portal-btn portal-btn-primary"
-                    style={{ width: "100%", justifyContent: "center", marginTop: "6px" }}
+                    style={{ width: "100%", justifyContent: "center", marginTop: "4px", padding: "8px 10px" }}
                     onClick={() => applyConsultingPack(selectedPack.id)}
                   >
-                    이 팩으로 {selectedPack.kinds.length}장 보고서 생성
+                    {selectedPack.kinds.length}장 보고서 생성
                   </button>
                 </div>
 
@@ -2555,7 +2633,7 @@ export function App(): React.ReactElement {
                   <textarea
                     id="storyline-brief"
                     data-testid="storyline-input"
-                    style={{ minHeight: "120px" }}
+                    style={{ minHeight: "78px" }}
                     value={storyBrief}
                     onChange={(e) => {
                       setStoryBrief(e.target.value);
@@ -2771,7 +2849,7 @@ export function App(): React.ReactElement {
                     data-testid="btn-toggle-brand-code"
                     onClick={() => setShowBrandCode((v) => !v)}
                   >
-                    <span>고급 · 코드로 테마 추출 (CSS / Figma / XML)</span>
+                    <span>코드로 추출</span>
                     <span>{showBrandCode ? "접기 ▴" : "열기 ▾"}</span>
                   </button>
 
