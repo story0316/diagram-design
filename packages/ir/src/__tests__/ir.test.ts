@@ -13,6 +13,7 @@ import {
   generateDeckFromBrief,
   MASTER_21_SAMPLE_DECK,
   MASTER_43_SAMPLE_DECK,
+  MASTER_45_SAMPLE_DECK,
   parseOoxmlThemeXml,
   planSmartPatch,
   renderDomainIconSvg,
@@ -28,7 +29,7 @@ describe("@diagram-design/ir", () => {
     expect(THEME_LIST.length).toBe(7);
   });
 
-  it("validates the 13-, 17-, 21-, and 43-slide master decks covering all 43 kinds", () => {
+  it("validates the 13-, 17-, 21-, 43-, and 45-slide master decks covering all 45 kinds", () => {
     const parsed13 = DeckIRSchema.parse(EXTENDED_13_SAMPLE_DECK);
     expect(parsed13.slides).toHaveLength(13);
     expect(parsed13.master?.companyName).toBe("ACME KOREA DX");
@@ -38,13 +39,16 @@ describe("@diagram-design/ir", () => {
     expect(parsed17.slides).toHaveLength(17);
 
     const parsed21 = DeckIRSchema.parse(MASTER_21_SAMPLE_DECK);
-    expect(DIAGRAM_KINDS).toHaveLength(43);
+    expect(DIAGRAM_KINDS).toHaveLength(45);
     expect(parsed21.slides).toHaveLength(21);
     expect(new Set(parsed21.slides.map((s) => s.kind)).size).toBe(21);
 
     const parsed43 = DeckIRSchema.parse(MASTER_43_SAMPLE_DECK);
     expect(parsed43.slides).toHaveLength(43);
-    expect(new Set(parsed43.slides.map((s) => s.kind)).size).toBe(43);
+
+    const parsed45 = DeckIRSchema.parse(MASTER_45_SAMPLE_DECK);
+    expect(parsed45.slides).toHaveLength(45);
+    expect(new Set(parsed45.slides.map((s) => s.kind)).size).toBe(45);
   });
 
   it("generates a multi-slide executive deck from a Korean planning brief with reconciled Waterfall math", () => {

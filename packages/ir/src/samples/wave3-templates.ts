@@ -10,7 +10,9 @@ export type Wave3Kind =
   | "lean-canvas"
   | "three-horizons"
   | "vrio-matrix"
-  | "fishbone-ishikawa";
+  | "fishbone-ishikawa"
+  | "stakeholder-matrix"
+  | "okr-cascade";
 
 export const WAVE3_TEMPLATES: Record<Wave3Kind, SlideSpec> = {
   "cover-slide": {
@@ -353,7 +355,7 @@ export const WAVE3_TEMPLATES: Record<Wave3Kind, SlideSpec> = {
           rare: true,
           inimitable: true,
           organized: true,
-          implication: "43종 표준 스키마 · 무결성 독보적 우위",
+          implication: "45종 표준 스키마 · 무결성 독보적 우위",
           advantage: "sustained",
         },
         {
@@ -413,6 +415,132 @@ export const WAVE3_TEMPLATES: Record<Wave3Kind, SlideSpec> = {
         { name: "인력 (People)", causes: ["데이터 분석·AI 활용 숙련도 편차", "현업 담당자 잦은 순환보직"] },
         { name: "거버넌스 (Policy)", causes: ["전사 표준 보고 양식·CI 통제 미흡", "데이터 접근권한 승인 절차 지연"] },
         { name: "도구 (Tools)", causes: ["BI 대시보드와 PPT 보고서 단절", "버전 관리 없는 로컬 파일 공유"] },
+      ],
+    },
+  },
+
+  "stakeholder-matrix": {
+    id: "slide-44-stakeholder-matrix",
+    kind: "stakeholder-matrix",
+    format: "slide-16x9",
+    chrome: {
+      kicker: "44 · 변화관리 거버넌스 | Stakeholder Power-Interest Matrix",
+      actionTitle: "경영진·사업본부장(핵심 관리)의 주간 합의와 생산현장 반장단(저항 설득)의 조기 파일럿 참여가 DX 성패를 좌우",
+      highlightPhrase: "핵심 관리 주간 합의 · 저항 그룹 조기 파일럿 참여",
+      badge: "STAKEHOLDER MAP",
+      pageNumber: "44",
+      source: "전사 DX 변화관리(Change Management) 이해관계자 진단 (2026.12)",
+      speakerNotes:
+        "핵심 관리(Manage Closely) 분면의 생산본부장과 공장장 그룹이 초기 저항 성향을 보이고 있습니다. 1단계 Quick-Win 파일럿의 KPI 보상을 현장 인센티브와 직결시켜 지지층으로 전환하는 것이 최우선 과제입니다.",
+      takeaways: [
+        { lead: "핵심 집중 관리 (Manage Closely):", text: "CEO·CFO·생산본부장과 격주 Steering Committee 운영 및 KPI 공동 책임화." },
+        { lead: "만족 유지 (Keep Satisfied):", text: "정보보안실·법무팀에는 AI 보안 게이트웨이 감사 로그를 월간 리포트로 선제 공유." },
+        { lead: "지속 공유 (Keep Informed):", text: "현업 실무 리더·CoE 챔피언 대상 월간 데모데이 및 우수 활용 사례 포상." },
+      ],
+    },
+    data: {
+      keepSatisfied: {
+        title: "만족 유지 (Keep Satisfied)",
+        strategy: "핵심 리스크·규제 이슈 사전 협의 및 월간 브리핑",
+        stakeholders: [
+          { name: "정보보안실 · CISO", role: "데이터 유출·권한 통제", stance: "neutral" },
+          { name: "재무 · 법무 컴플라이언스", role: "예산 심의 · AI 규제 검토", stance: "neutral" },
+          { name: "이사회 감사위원회", role: "대규모 투자 집행 감독", stance: "supportive" },
+        ],
+      },
+      manageClosely: {
+        title: "핵심 집중 관리 (Manage Closely)",
+        strategy: "주간 의사결정 참여 · KPI 공동 설계 · 맞춤형 변화관리",
+        focal: true,
+        stakeholders: [
+          { name: "CEO · CSO 전략총괄", role: "전사 스폰서 · 예산 최종 승인", stance: "supportive" },
+          { name: "생산 · 제조본부장", role: "현장 공정 전환 핵심 의사결정", stance: "resistant" },
+          { name: "영업 · 사업부문장", role: "AI 제안·고객 데이터 연계 주도", stance: "supportive" },
+        ],
+      },
+      monitor: {
+        title: "최소 모니터링 (Monitor)",
+        strategy: "분기별 사내 포털 공지 및 주요 마일스톤 안내",
+        stakeholders: [
+          { name: "외부 일반 협력사", role: "표준 인터페이스 공지 대상", stance: "neutral" },
+          { name: "비핵심 지원 부서", role: "2차년도 확산 대상 조직", stance: "neutral" },
+        ],
+      },
+      keepInformed: {
+        title: "지속 정보 공유 (Keep Informed)",
+        strategy: "월간 타운홀 · CoE 워크숍 · 현장 챔피언 육성",
+        stakeholders: [
+          { name: "현업 실무 TF · 데이터 챔피언", role: "파일럿 검증 및 현장 확산", stance: "supportive" },
+          { name: "공장 설비·품질 반장단", role: "일일 작업방식 변경 당사자", stance: "resistant" },
+          { name: "IT 운영 · SI 개발팀", role: "레거시 연동 및 SLA 유지", stance: "supportive" },
+        ],
+      },
+    },
+  },
+
+  "okr-cascade": {
+    id: "slide-45-okr-cascade",
+    kind: "okr-cascade",
+    format: "slide-16x9",
+    chrome: {
+      kicker: "45 · 전략 실행 정렬 | OKR Strategy Cascade Tree",
+      actionTitle: "전사 AI-Native 전환 목표(Objective)를 3대 핵심결과(KR)와 9개 분기 실행과제로 수직 정렬해 실행 누수 차단",
+      highlightPhrase: "3대 핵심결과(KR)와 9개 분기 실행과제로 수직 정렬",
+      badge: "OKR CASCADE",
+      pageNumber: "45",
+      source: "FY26 전사 전략 기획실 OKR 정렬 워크숍 (2026.12)",
+      speakerNotes:
+        "전사 최상위 Objective 아래 수익성(KR1), 의사결정 속도(KR2), 현장 AI 내재화(KR3) 3대 핵심 결과를 매핑했습니다. 현재 KR2의 진척률이 48%로 가장 낮아 2분기 집중 리소스 투입이 필요합니다.",
+      takeaways: [
+        { lead: "KR1 수익 임팩트 (72%):", text: "제조 불량률 -22%·원가 절감으로 연간 순효익 +282억 원 달성 궤도 진입." },
+        { lead: "KR2 리드타임 혁신 (48%):", text: "월마감 보고 D+5 → 4시간 단축을 위해 SSOT 데이터 마트 연동 가속화 필요." },
+        { lead: "KR3 조직 내재화 (65%):", text: "전 임직원 AI 스튜디오 주간 활성률(WAU) 70% 목표, 부서별 챔피언 배치 완료." },
+      ],
+    },
+    data: {
+      companyObjective: {
+        title: "AI-Native 데이터 기반 의사결정 체계 완성을 통한 업계 최고 수준 수익성·속도 달성",
+        period: "FY26 · 연간 전사 OKR",
+        owner: "CEO / DX 추진단",
+      },
+      keyResults: [
+        {
+          code: "KR 1",
+          metric: "AI 기반 운영 원가 절감 및 신규 매출 순효익 창출",
+          target: "연 +282억 원",
+          progress: 72,
+          owner: "CFO · 제조본부",
+          focal: true,
+          initiatives: [
+            "핵심 4개 공장 예지보전 AI 확산 및 비가동 -28%",
+            "원자재 구매 수요예측 모델 적용으로 재고 -15%",
+            "고부가 구독형 AI 솔루션 25개 고객사 전환",
+          ],
+        },
+        {
+          code: "KR 2",
+          metric: "경영 보고서 작성 및 월마감 의사결정 리드타임 단축",
+          target: "D+5 → 4시간",
+          progress: 48,
+          owner: "전략기획 · IT본부",
+          initiatives: [
+            "ERP·MES·CRM 통합 SSOT Lakehouse 100% 연동",
+            "45종 표준 도식 + CSV 자동 바인딩 스튜디오 전사 배포",
+            "임원 보고서 Brand Lock · QA 100점 자동 게이트 적용",
+          ],
+        },
+        {
+          code: "KR 3",
+          metric: "현업 AI 코파일럿 주간 활성 사용자(WAU) 및 역량 내재화",
+          target: "전사 WAU 70%+",
+          progress: 65,
+          owner: "HR · AI CoE",
+          initiatives: [
+            "부서별 AI·데이터 챔피언 60명 선발 및 실전 부트캠프",
+            "현업 우수 AI 자동화 과제 분기 포상 및 인센티브 연계",
+            "PII 무유출 프라이빗 AI 게이트웨이 전 임직원 오픈",
+          ],
+        },
       ],
     },
   },

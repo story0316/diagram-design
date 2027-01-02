@@ -35,17 +35,17 @@ const STAGE_KINDS: ReadonlyArray<{ kind: DiagramKind; label: string }> = [
   { kind: "three-horizons", label: "3 Horizons" },
 ];
 
-const QUICK_LAUNCH_IDS = ["executive-board", "consulting-frames-12", "master-43"] as const;
+const QUICK_LAUNCH_IDS = ["executive-board", "consulting-frames-12", "master-45"] as const;
 
 const DOCK_DISPLAY: Record<string, { label: string; chips: string }> = {
   "executive-board": { label: "이사회 완결 · 8장", chips: "표지 · SCQA · 9-Box · RACI" },
-  "master-43": { label: "마스터 덱 · 43장", chips: "전체 경영전략 · 아키텍처 · 데이터" },
+  "master-45": { label: "마스터 덱 · 45장", chips: "전체 경영전략 · OKR · 아키텍처" },
   "consulting-frames-12": { label: "MBA 전략 · 12장", chips: "SWOT · BCG · Porter · 7S · BMC" },
-  "wave3-10": { label: "신규 프레임 · 10장", chips: "Kano · Kraljic · Lean · VRIO · 6M" },
+  "wave3-12": { label: "신규 프레임 · 12장", chips: "Kano · VRIO · Fishbone · 이해관계자 · OKR" },
   "living-arch": { label: "아키텍처 맵 · 1장", chips: "코드베이스 의존성 자동 추출" },
 };
 
-const CYCLING_COMMANDS = ["SWOT 추가", "삼성 블루 적용", "대외비 설정", "VRIO 추가"] as const;
+const CYCLING_COMMANDS = ["SWOT 추가", "OKR 추가", "삼성 블루 적용", "대외비 설정"] as const;
 
 const WIREFRAME_LINKS: ReadonlyArray<{ kind: DiagramKind; label: string }> = [
   { kind: "swot-matrix", label: "SWOT" },
@@ -322,7 +322,7 @@ export function HomeView({
                             ? "이사회 보고서"
                             : p.id === "consulting-frames-12"
                               ? "MBA 전략 프레임"
-                              : p.id === "master-43"
+                              : p.id === "master-45"
                                 ? "마스터 덱"
                                 : p.title}
                         </strong>

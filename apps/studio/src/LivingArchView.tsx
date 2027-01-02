@@ -3,7 +3,7 @@ import {
   DIAGRAM_KINDS,
   DOMAIN_ICONS,
   EXTENDED_13_SAMPLE_DECK,
-  MASTER_43_SAMPLE_DECK,
+  MASTER_45_SAMPLE_DECK,
   type BrandTokens,
   type DeckIR,
   type DiagramKind,
@@ -80,7 +80,7 @@ export function LivingArchView({
   );
   const archQa = useMemo(() => validateDeck(LIVING_ARCH_RESULT.deck), []);
   const semanticDiff = useMemo(
-    () => diffDeckIr(EXTENDED_13_SAMPLE_DECK, MASTER_43_SAMPLE_DECK),
+    () => diffDeckIr(EXTENDED_13_SAMPLE_DECK, MASTER_45_SAMPLE_DECK),
     [],
   );
 
@@ -228,7 +228,7 @@ export function LivingArchView({
           <div className="gov-panel">
             <div className="section-head" style={{ marginBottom: "12px" }}>
               <h2 className="gov-title">
-                13종 표준 덱 → 43종 마스터 덱 변경 내역 (+{semanticDiff.addedSlides}장)
+                13종 표준 덱 → 45종 마스터 덱 변경 내역 (+{semanticDiff.addedSlides}장)
               </h2>
             </div>
             <div className="diff-list" data-testid="living-diff-list">

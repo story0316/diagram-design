@@ -116,50 +116,48 @@ export function GalleryView({
 
   return (
     <div className="portal-page portal-page-compact" data-testid="view-gallery">
-      <header className="portal-subhero portal-subhero-compact">
+      <header className="portal-subhero portal-subhero-compact gallery-subhero-v45">
         <div className="subhero-head-row">
-          <div>
-            <p className="section-kicker">TEMPLATE GALLERY · {DIAGRAM_KINDS.length} FRAMEWORKS</p>
-            <h1 className="subhero-title">{DIAGRAM_KINDS.length}종 경영전략 · 아키텍처 템플릿</h1>
+          <h1 className="subhero-title gallery-title-v45">
+            템플릿 <span className="subhero-count">{DIAGRAM_KINDS.length}</span>
+          </h1>
+          <div className="gallery-search-cluster">
+            <select
+              className="gallery-usecase-select"
+              data-testid="gallery-usecase-select"
+              aria-label="보고서 용도 필터"
+              value={useCase}
+              onChange={(e) => setUseCase(e.target.value)}
+            >
+              {USE_CASE_FILTERS.map((uc) => (
+                <option key={uc.id} value={uc.id}>
+                  {uc.id === "all" ? "용도: 전체" : `용도: ${uc.label}`}
+                </option>
+              ))}
+            </select>
+            <input
+              type="search"
+              data-testid="gallery-search"
+              className="gallery-search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="검색 (SWOT, OKR, 이해관계자, VRIO...)"
+            />
           </div>
-          <input
-            type="search"
-            data-testid="gallery-search"
-            className="gallery-search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="검색 (SWOT, 9-Box, Kano, VRIO...)"
-          />
         </div>
 
-        <div className="gallery-controls-stack">
-          <div className="filter-pills" role="group" aria-label="도식 카테고리 필터">
-            {GROUP_FILTERS.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                data-testid={`gallery-filter-${cat.id}`}
-                className={`filter-pill ${group === cat.id ? "active" : ""}`}
-                onClick={() => setGroup(cat.id)}
-              >
-                {cat.id === "favorites" ? `★ 즐겨찾기 (${favorites.length})` : cat.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="usecase-pills" role="group" aria-label="보고서 용도 필터">
-            {USE_CASE_FILTERS.map((uc) => (
-              <button
-                key={uc.id}
-                type="button"
-                data-testid={`gallery-usecase-${uc.id}`}
-                className={`usecase-pill ${useCase === uc.id ? "active" : ""}`}
-                onClick={() => setUseCase(uc.id)}
-              >
-                {uc.label}
-              </button>
-            ))}
-          </div>
+        <div className="filter-pills" role="group" aria-label="도식 카테고리 필터">
+          {GROUP_FILTERS.map((cat) => (
+            <button
+              key={cat.id}
+              type="button"
+              data-testid={`gallery-filter-${cat.id}`}
+              className={`filter-pill ${group === cat.id ? "active" : ""}`}
+              onClick={() => setGroup(cat.id)}
+            >
+              {cat.id === "favorites" ? `★ 즐겨찾기 (${favorites.length})` : cat.label}
+            </button>
+          ))}
         </div>
       </header>
 
@@ -190,14 +188,17 @@ export function GalleryView({
                 onClick={() => onEditKindInStudio(card.kind)}
               >
                 <div className="gallery-thumb" style={{ background: tokens.paper }}>
-                  <div dangerouslySetInnerHTML={{ __html: card.svg }} />
+                  <div className="gallery-thumb-svg" dangerouslySetInnerHTML={{ __html: card.svg }} />
                   <div className="gallery-thumb-hover">
-                    <span>클릭해 스튜디오에서 편집</span>
+                    <span>스튜디오에서 편집</span>
                   </div>
                 </div>
                 <div className="gallery-card-body">
-                  <div className="preset-meta-row">
-                    <span className="preset-tag">{GROUP_BADGE[card.group]}</span>
+                  <div className="gallery-card-head">
+                    <div className="gallery-card-title-row">
+                      <h2 className="gallery-card-title">{card.label}</h2>
+                      <span className="preset-tag preset-tag-inline">{GROUP_BADGE[card.group]}</span>
+                    </div>
                     <div className="gallery-quiet-actions">
                       <button
                         type="button"
@@ -236,7 +237,6 @@ export function GalleryView({
                       </button>
                     </div>
                   </div>
-                  <h2 className="gallery-card-title">{card.label}</h2>
                   <p className="gallery-card-desc">{card.description}</p>
                 </div>
               </article>

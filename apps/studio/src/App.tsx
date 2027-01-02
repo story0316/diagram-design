@@ -13,7 +13,7 @@ import {
   EXECUTIVE_BOARD_DECK,
   extractThemeFromPotxBytes,
   generateDeckFromBrief,
-  MASTER_43_SAMPLE_DECK,
+  MASTER_45_SAMPLE_DECK,
   parseOoxmlThemeXml,
   planSmartPatch,
   resolveTheme,
@@ -176,7 +176,7 @@ function getInitialDeckState(): { deck: DeckIR; deckId: string; entries: SavedDe
   }
   const legacy = loadDeckFromStorage();
   const initialDeck =
-    legacy ?? (JSON.parse(JSON.stringify(MASTER_43_SAMPLE_DECK)) as DeckIR);
+    legacy ?? (JSON.parse(JSON.stringify(MASTER_45_SAMPLE_DECK)) as DeckIR);
   const { entry, list } = createNewDeckEntry(initialDeck.title || "기본 보고서", initialDeck);
   return { deck: entry.deck, deckId: entry.id, entries: list };
 }
@@ -197,6 +197,7 @@ export function App(): React.ReactElement {
   const [activeIdx, setActiveIdx] = useState(0);
   const [slideSearch, setSlideSearch] = useState("");
   const [qaExpanded, setQaExpanded] = useState(false);
+  const [takeawaysOpen, setTakeawaysOpen] = useState(false);
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>("props");
   const [zoomMode, setZoomMode] = useState<"fit" | "custom">("fit");
   const [zoomPct, setZoomPct] = useState(100);
@@ -481,8 +482,6 @@ export function App(): React.ReactElement {
   );
   const qa = useMemo(() => validateDeck(deck), [deck]);
 
-  const activeThemeLabel =
-    THEME_LIST.find((t) => t.id === deck.theme)?.label ?? deck.theme;
   const activeKindLabel = KIND_LABELS[activeSlide.kind] ?? activeSlide.kind;
   const activeDeckName =
     savedDecks.find((e) => e.id === activeDeckId)?.name ?? deck.title ?? "내 보고서";
@@ -1075,11 +1074,11 @@ export function App(): React.ReactElement {
     setActiveIdx(Math.max(0, idx - 1));
   }
 
-  function resetToMaster43(): void {
+  function resetToMaster45(): void {
     clearDeckStorage();
-    commitDeck(JSON.parse(JSON.stringify(MASTER_43_SAMPLE_DECK)) as DeckIR);
+    commitDeck(JSON.parse(JSON.stringify(MASTER_45_SAMPLE_DECK)) as DeckIR);
     setActiveIdx(0);
-    setExportStatus("43종 마스터 덱으로 초기화 완료");
+    setExportStatus("45종 마스터 덱으로 초기화 완료");
   }
 
   // Lazy-load pptxgenjs chunk ONLY when user clicks PPTX download
@@ -1623,7 +1622,7 @@ export function App(): React.ReactElement {
                         className="popover-mini-btn"
                         onClick={() => {
                           setExportMenuOpen(false);
-                          resetToMaster43();
+                          resetToMaster45();
                         }}
                       >
                         초기화
@@ -1841,69 +1840,83 @@ export function App(): React.ReactElement {
               </div>
 
               <div className="slide-list" data-testid="storyboard-list">
-                {filteredSlides.map(({ slide: s, idx: i }) => (
-                  <div
-                    key={s.id}
-                    role="button"
-                    tabIndex={0}
-                    draggable
-                    data-slide-idx={i}
-                    className={`slide-item ${i === activeIdx ? "active" : ""} ${dragSlideIdx === i ? "dragging" : ""}`}
-                    onClick={() => setActiveIdx(i)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") setActiveIdx(i);
-                    }}
-                    onDragStart={() => setDragSlideIdx(i)}
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                    }}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      if (dragSlideIdx !== null && dragSlideIdx !== i) {
-                        reorderSlideByDrag(dragSlideIdx, i);
-                      }
-                      setDragSlideIdx(null);
-                    }}
-                    onDragEnd={() => setDragSlideIdx(null)}
-                  >
-                    <div className="slide-thumb-frame" style={{ background: tokens.paper }}>
-                      <span className="slide-num-pill">{String(i + 1).padStart(2, "0")}</span>
-                      <div
-                        className="slide-thumb-svg"
-                        dangerouslySetInnerHTML={{ __html: slideThumbs[i] ?? "" }}
-                      />
-                      <span className="slide-hover-actions">
-                        <button
-                          type="button"
-                          className="thumb-action-btn"
-                          aria-label="슬라이드 복제"
-                          title="복제"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            duplicateSlide(i);
-                          }}
-                        >
-                          ⧉
-                        </button>
-                        <button
-                          type="button"
-                          className="thumb-action-btn danger"
-                          aria-label="슬라이드 삭제"
-                          title="삭제"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            removeSlide(i);
-                          }}
-                        >
-                          ×
-                        </button>
-                      </span>
-                    </div>
-                    <div className="slide-thumb-caption">
-                      {KIND_LABELS[s.kind] ?? s.kind}
-                    </div>
+                {filteredSlides.length === 0 ? (
+                  <div className="storyboard-empty" data-testid="storyboard-empty">
+                    <span>검색 결과가 없습니다</span>
+                    <button
+                      type="button"
+                      className="storyboard-empty-reset"
+                      data-testid="btn-storyboard-reset"
+                      onClick={() => setSlideSearch("")}
+                    >
+                      검색 초기화
+                    </button>
                   </div>
-                ))}
+                ) : (
+                  filteredSlides.map(({ slide: s, idx: i }) => (
+                    <div
+                      key={s.id}
+                      role="button"
+                      tabIndex={0}
+                      draggable
+                      data-slide-idx={i}
+                      className={`slide-item ${i === activeIdx ? "active" : ""} ${dragSlideIdx === i ? "dragging" : ""}`}
+                      onClick={() => setActiveIdx(i)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") setActiveIdx(i);
+                      }}
+                      onDragStart={() => setDragSlideIdx(i)}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        if (dragSlideIdx !== null && dragSlideIdx !== i) {
+                          reorderSlideByDrag(dragSlideIdx, i);
+                        }
+                        setDragSlideIdx(null);
+                      }}
+                      onDragEnd={() => setDragSlideIdx(null)}
+                    >
+                      <div className="slide-thumb-frame" style={{ background: tokens.paper }}>
+                        <span className="slide-num-pill">{String(i + 1).padStart(2, "0")}</span>
+                        <div
+                          className="slide-thumb-svg"
+                          dangerouslySetInnerHTML={{ __html: slideThumbs[i] ?? "" }}
+                        />
+                        <span className="slide-hover-actions">
+                          <button
+                            type="button"
+                            className="thumb-action-btn"
+                            aria-label="슬라이드 복제"
+                            title="복제"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              duplicateSlide(i);
+                            }}
+                          >
+                            ⧉
+                          </button>
+                          <button
+                            type="button"
+                            className="thumb-action-btn danger"
+                            aria-label="슬라이드 삭제"
+                            title="삭제"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              removeSlide(i);
+                            }}
+                          >
+                            ×
+                          </button>
+                        </span>
+                      </div>
+                      <div className="slide-thumb-caption">
+                        {KIND_LABELS[s.kind] ?? s.kind}
+                      </div>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
 
@@ -1977,10 +1990,7 @@ export function App(): React.ReactElement {
                   {activeKindLabel}
                 </span>
                 <span className="stage-status" data-testid="stage-status">
-                  {exportStatus ||
-                    (isNudgeSupported
-                      ? "요소 드래그 · 제목 더블클릭 편집"
-                      : `${activeThemeLabel} · 제목 더블클릭 편집`)}
+                  {exportStatus || (isNudgeSupported ? "노드 드래그 이동 가능" : "")}
                 </span>
               </div>
 
@@ -2424,51 +2434,62 @@ export function App(): React.ReactElement {
                   </div>
                 </div>
 
-                {/* #05 Takeaways Editor */}
+                {/* #18 Collapsible Takeaways Accordion (keeps Brand Palette above the 900px fold) */}
                 <div className="field">
-                  <div className="color-wells-head">
-                    <label>하단 핵심 요약 ({activeSlide.chrome?.takeaways?.length ?? 0}/3)</label>
-                    {(activeSlide.chrome?.takeaways?.length ?? 0) < 3 && (
-                      <button
-                        type="button"
-                        className="color-reset-link"
-                        data-testid="btn-add-takeaway"
-                        onClick={addTakeaway}
-                      >
-                        + 요약 추가
-                      </button>
-                    )}
-                  </div>
-                  <div className="takeaway-editor-list" data-testid="takeaway-editor">
-                    {(activeSlide.chrome?.takeaways ?? []).map((tk, idx) => (
-                      <div key={idx} className="takeaway-editor-card">
-                        <div className="takeaway-editor-top">
+                  <button
+                    type="button"
+                    className="takeaway-accordion-trigger"
+                    data-testid="btn-toggle-takeaways"
+                    aria-expanded={takeawaysOpen}
+                    onClick={() => setTakeawaysOpen((v) => !v)}
+                  >
+                    <span>하단 핵심 요약 ({activeSlide.chrome?.takeaways?.length ?? 0}/3)</span>
+                    <span className="takeaway-accordion-meta">
+                      {takeawaysOpen ? "접기 ▾" : "편집 ▸"}
+                    </span>
+                  </button>
+                  {takeawaysOpen && (
+                    <div className="takeaway-editor-list" data-testid="takeaway-editor" style={{ marginTop: "6px" }}>
+                      {(activeSlide.chrome?.takeaways ?? []).map((tk, idx) => (
+                        <div key={idx} className="takeaway-editor-card">
+                          <div className="takeaway-editor-top">
+                            <input
+                              type="text"
+                              data-testid={`input-takeaway-lead-${idx}`}
+                              value={tk.lead}
+                              placeholder="키워드:"
+                              onChange={(e) => updateTakeaway(idx, "lead", e.target.value)}
+                            />
+                            <button
+                              type="button"
+                              className="sde-mini-del"
+                              title="요약 삭제"
+                              onClick={() => removeTakeaway(idx)}
+                            >
+                              ×
+                            </button>
+                          </div>
                           <input
                             type="text"
-                            data-testid={`input-takeaway-lead-${idx}`}
-                            value={tk.lead}
-                            placeholder="키워드:"
-                            onChange={(e) => updateTakeaway(idx, "lead", e.target.value)}
+                            data-testid={`input-takeaway-text-${idx}`}
+                            value={tk.text}
+                            placeholder="요약 설명"
+                            onChange={(e) => updateTakeaway(idx, "text", e.target.value)}
                           />
-                          <button
-                            type="button"
-                            className="sde-mini-del"
-                            title="요약 삭제"
-                            onClick={() => removeTakeaway(idx)}
-                          >
-                            ×
-                          </button>
                         </div>
-                        <input
-                          type="text"
-                          data-testid={`input-takeaway-text-${idx}`}
-                          value={tk.text}
-                          placeholder="요약 설명"
-                          onChange={(e) => updateTakeaway(idx, "text", e.target.value)}
-                        />
-                      </div>
-                    ))}
-                  </div>
+                      ))}
+                      {(activeSlide.chrome?.takeaways?.length ?? 0) < 3 && (
+                        <button
+                          type="button"
+                          className="color-reset-link"
+                          data-testid="btn-add-takeaway"
+                          onClick={addTakeaway}
+                        >
+                          + 요약 추가
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {/* #23 Speaker Notes Editor (synced to PPTX addNotes + Presentation Mode) */}

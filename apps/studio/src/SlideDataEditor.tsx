@@ -177,6 +177,20 @@ const FIELD_LABELS: Record<string, string> = {
   support: "지원 활동",
   root: "최상위 과제",
   branches: "하위 분기",
+  // Stakeholder Matrix (#44) & OKR Cascade (#45)
+  manageClosely: "핵심 집중 관리 (Manage Closely)",
+  keepSatisfied: "만족 유지 (Keep Satisfied)",
+  keepInformed: "지속 정보 공유 (Keep Informed)",
+  monitor: "최소 모니터링 (Monitor)",
+  stakeholders: "이해관계자 목록",
+  role: "역할 · 책임",
+  stance: "태도 · 지지 여부",
+  companyObjective: "전사 최상위 목표 (Objective)",
+  period: "적용 기간",
+  owner: "담당 오너",
+  keyResults: "핵심 결과 (Key Results)",
+  metric: "핵심 결과 지표",
+  progress: "달성률 (%)",
 };
 
 const ENUM_OPTIONS: Record<string, Array<{ value: string; label: string }>> = {
@@ -217,6 +231,11 @@ const ENUM_OPTIONS: Record<string, Array<{ value: string; label: string }>> = {
     { value: "question", label: "Question Mark (물음표)" },
     { value: "dog", label: "Dog (도그)" },
   ],
+  stance: [
+    { value: "supportive", label: "지지 (Champion)" },
+    { value: "neutral", label: "중립 (Neutral)" },
+    { value: "resistant", label: "저항 · 설득필요" },
+  ],
 };
 
 function labelFor(key: string): string {
@@ -245,12 +264,39 @@ function itemSummary(item: unknown, idx: number): string {
   if (item && typeof item === "object" && !Array.isArray(item)) {
     const r = item as Record<string, unknown>;
     const candidate =
-      r.title ?? r.name ?? r.label ?? r.deliverable ?? r.code ?? r.num ?? r.phase ?? r.id;
+      r.title ?? r.name ?? r.label ?? r.deliverable ?? r.metric ?? r.code ?? r.num ?? r.phase ?? r.id;
     if (typeof candidate === "string" && candidate.trim()) {
       return `${idx + 1}. ${candidate}`;
     }
   }
   return `항목 ${idx + 1}`;
+}
+
+function cloneObjectRow(template: unknown, nextIdx: number): unknown {
+  const copy = JSON.parse(JSON.stringify(template)) as Record<string, unknown>;
+  if (copy && typeof copy === "object" && !Array.isArray(copy)) {
+    if (typeof copy.id === "string") {
+      copy.id = `${copy.id.replace(/-\d+$/, "")}-${nextIdx + 1}`;
+    }
+    if (typeof copy.focal === "boolean") {
+      copy.focal = false;
+    }
+    if (typeof copy.num === "string" && /^\d+$/.test(copy.num)) {
+      copy.num = String(nextIdx + 1).padStart(copy.num.length, "0");
+    }
+    if (typeof copy.code === "string" && /^(KR|R|P|T)\s*\d+$/i.test(copy.code.trim())) {
+      const prefix = copy.code.replace(/\d+$/, "");
+      copy.code = `${prefix}${nextIdx + 1}`;
+    }
+    const primaryKey = ["name", "title", "label", "deliverable", "metric"].find(
+      (k) => typeof copy[k] === "string",
+    );
+    if (primaryKey) {
+      const base = String(copy[primaryKey]).replace(/\s*\(신규.*\)$/, "");
+      copy[primaryKey] = `${base} (신규)`;
+    }
+  }
+  return copy;
 }
 
 export function SlideDataEditor({
@@ -260,6 +306,12 @@ export function SlideDataEditor({
 }: SlideDataEditorProps): React.ReactElement {
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
   const [validationErr, setValidationErr] = useState<string | null>(null);
+
+  function canCommitData(path: Array<string | number>, nextValue: unknown): boolean {
+    const nextData = setAtPath(slide.data, path, nextValue);
+    const candidate = { ...slide, data: nextData } as SlideSpec;
+    return SlideSpecSchema.safeParse(candidate).success;
+  }
 
   function commitData(path: Array<string | number>, nextValue: unknown): void {
     const nextData = setAtPath(slide.data, path, nextValue);
@@ -411,13 +463,14 @@ export function SlideDataEditor({
         );
       }
 
+      const canAddStr = strArr.length < 6 && canCommitData(path, [...strArr, "새 항목 내용"]);
       return (
         <div key={pathKey} className="sde-list-group">
           <div className="sde-list-head">
             <span className="sde-label">
               {labelFor(key)} ({strArr.length})
             </span>
-            {strArr.length < 6 && (
+            {canAddStr && (
               <button
                 type="button"
                 className="sde-mini-add"
@@ -427,73 +480,163 @@ export function SlideDataEditor({
               </button>
             )}
           </div>
-          {strArr.map((item, idx) => (
-            <div key={`${pathKey}.${idx}`} className="sde-list-row">
-              <input
-                type="text"
-                className="sde-input"
-                data-testid={`sde-input-${pathKey}.${idx}`}
-                value={item}
-                onChange={(e) => {
-                  if (e.target.value.trim().length === 0) return;
-                  const next = [...strArr];
-                  next[idx] = e.target.value;
-                  commitData(path, next);
-                }}
-              />
-              {strArr.length > 1 && (
-                <button
-                  type="button"
-                  className="sde-mini-del"
-                  title="항목 삭제"
-                  onClick={() => {
-                    const next = strArr.filter((_, i) => i !== idx);
+          {strArr.map((item, idx) => {
+            const canDelStr =
+              strArr.length > 1 && canCommitData(path, strArr.filter((_, i) => i !== idx));
+            return (
+              <div key={`${pathKey}.${idx}`} className="sde-list-row">
+                <input
+                  type="text"
+                  className="sde-input"
+                  data-testid={`sde-input-${pathKey}.${idx}`}
+                  value={item}
+                  onChange={(e) => {
+                    if (e.target.value.trim().length === 0) return;
+                    const next = [...strArr];
+                    next[idx] = e.target.value;
                     commitData(path, next);
                   }}
-                >
-                  ×
-                </button>
-              )}
-            </div>
-          ))}
+                />
+                {canDelStr && (
+                  <button
+                    type="button"
+                    className="sde-mini-del"
+                    title="항목 삭제"
+                    onClick={() => {
+                      const next = strArr.filter((_, i) => i !== idx);
+                      commitData(path, next);
+                    }}
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+            );
+          })}
         </div>
       );
     }
 
-    // Array of objects
+    // Array of objects (with schema-safe + 행 추가, ↑/↓ reorder, × delete)
     if (Array.isArray(val)) {
+      const arr = val as unknown[];
       const topFieldCount = Object.keys(slide.data as Record<string, unknown>).filter(
         (k) => k !== "id" && k !== "edges" && k !== "zones" && k !== "connections",
       ).length;
-      const defaultOpen = depth === 0 && (val.length <= 4 || topFieldCount <= 2);
+      const defaultOpen = depth === 0 && (arr.length <= 4 || topFieldCount <= 2);
       const isOpen = openSections[pathKey] ?? defaultOpen;
+      const nextAdded =
+        arr.length > 0 && arr.length < 10
+          ? [...arr, cloneObjectRow(arr[arr.length - 1], arr.length)]
+          : null;
+      const canAddRow = Boolean(nextAdded && canCommitData(path, nextAdded));
+
+      function handleAddRow(e: React.MouseEvent): void {
+        e.stopPropagation();
+        if (!nextAdded) return;
+        commitData(path, nextAdded);
+        const newIdx = nextAdded.length - 1;
+        setOpenSections((prev) => ({
+          ...prev,
+          [pathKey]: true,
+          [`${pathKey}.${newIdx}`]: true,
+        }));
+      }
+
+      function handleMoveRow(e: React.MouseEvent, fromIdx: number, delta: -1 | 1): void {
+        e.stopPropagation();
+        const toIdx = fromIdx + delta;
+        if (toIdx < 0 || toIdx >= arr.length) return;
+        const copy = [...arr];
+        const [moved] = copy.splice(fromIdx, 1);
+        copy.splice(toIdx, 0, moved);
+        commitData(path, copy);
+      }
+
+      function handleDeleteRow(e: React.MouseEvent, idx: number): void {
+        e.stopPropagation();
+        const next = arr.filter((_, i) => i !== idx);
+        commitData(path, next);
+      }
+
       return (
         <div key={pathKey} className="sde-card">
-          <button
-            type="button"
-            className="sde-card-head"
-            onClick={() => toggleSection(pathKey, defaultOpen)}
-          >
-            <span>
-              {labelFor(key)} ({val.length})
-            </span>
-            <span className="sde-chevron">{isOpen ? "▾" : "▸"}</span>
-          </button>
+          <div className="sde-card-head-row">
+            <button
+              type="button"
+              className="sde-card-head"
+              onClick={() => toggleSection(pathKey, defaultOpen)}
+            >
+              <span>
+                {labelFor(key)} ({val.length})
+              </span>
+              <span className="sde-chevron">{isOpen ? "▾" : "▸"}</span>
+            </button>
+            {canAddRow && (
+              <button
+                type="button"
+                className="sde-mini-add sde-card-add-btn"
+                data-testid={`sde-add-row-${pathKey}`}
+                onClick={handleAddRow}
+              >
+                + 행 추가
+              </button>
+            )}
+          </div>
           {isOpen && (
             <div className="sde-card-body">
               {val.map((el, idx) => {
                 const subKey = `${pathKey}.${idx}`;
                 const subOpen = openSections[subKey] ?? idx === 0;
+                const canDeleteRow =
+                  val.length > 1 && canCommitData(path, val.filter((_, i) => i !== idx));
                 return (
-                  <div key={subKey} className="sde-subcard">
-                    <button
-                      type="button"
-                      className="sde-subcard-head"
-                      onClick={() => toggleSection(subKey, idx === 0)}
-                    >
-                      <span>{itemSummary(el, idx)}</span>
-                      <span className="sde-chevron">{subOpen ? "▾" : "▸"}</span>
-                    </button>
+                  <div key={subKey} className="sde-subcard" data-testid={`sde-row-${subKey}`}>
+                    <div className="sde-subcard-head-row">
+                      <button
+                        type="button"
+                        className="sde-subcard-head"
+                        onClick={() => toggleSection(subKey, idx === 0)}
+                      >
+                        <span className="sde-subcard-title">{itemSummary(el, idx)}</span>
+                        <span className="sde-chevron">{subOpen ? "▾" : "▸"}</span>
+                      </button>
+                      <div className="sde-row-actions">
+                        {idx > 0 && (
+                          <button
+                            type="button"
+                            className="sde-row-btn"
+                            title="위로 이동"
+                            data-testid={`sde-move-up-${subKey}`}
+                            onClick={(e) => handleMoveRow(e, idx, -1)}
+                          >
+                            ↑
+                          </button>
+                        )}
+                        {idx < val.length - 1 && (
+                          <button
+                            type="button"
+                            className="sde-row-btn"
+                            title="아래로 이동"
+                            data-testid={`sde-move-down-${subKey}`}
+                            onClick={(e) => handleMoveRow(e, idx, 1)}
+                          >
+                            ↓
+                          </button>
+                        )}
+                        {canDeleteRow && (
+                          <button
+                            type="button"
+                            className="sde-row-btn danger"
+                            title="행 삭제"
+                            data-testid={`sde-del-row-${subKey}`}
+                            onClick={(e) => handleDeleteRow(e, idx)}
+                          >
+                            ×
+                          </button>
+                        )}
+                      </div>
+                    </div>
                     {subOpen && el && typeof el === "object" && (
                       <div className="sde-subcard-body">
                         {Object.entries(el as Record<string, unknown>).map(([k, v]) =>

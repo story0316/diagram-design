@@ -1,8 +1,8 @@
 import {
   CONSULTING_FRAMES_12_DECK,
   EXECUTIVE_BOARD_DECK,
-  MASTER_43_SAMPLE_DECK,
-  WAVE3_10_DECK,
+  MASTER_45_SAMPLE_DECK,
+  WAVE3_12_DECK,
   type DeckIR,
 } from "@diagram-design/ir";
 import { buildArchitectureFromManifests, type RepoPackageManifest } from "@diagram-design/exporter/repo-arch";
@@ -94,12 +94,12 @@ export const PRESET_DECKS: ReadonlyArray<PresetDeckCard> = [
     featuredIndex: 2,
   },
   {
-    id: "master-43",
-    tag: "43종 풀 덱",
-    title: "엔터프라이즈 43종 마스터 덱",
-    subtitle: "표지·목차부터 MBA 전략·아키텍처·데이터 43종 전 유형 수록",
-    slideCount: MASTER_43_SAMPLE_DECK.slides.length,
-    deck: MASTER_43_SAMPLE_DECK,
+    id: "master-45",
+    tag: "45종 풀 덱",
+    title: "엔터프라이즈 45종 마스터 덱",
+    subtitle: "표지·목차부터 MBA 전략·이해관계자·OKR·아키텍처 45종 전 유형 수록",
+    slideCount: MASTER_45_SAMPLE_DECK.slides.length,
+    deck: MASTER_45_SAMPLE_DECK,
     featuredIndex: 0,
   },
   {
@@ -112,13 +112,13 @@ export const PRESET_DECKS: ReadonlyArray<PresetDeckCard> = [
     featuredIndex: 1,
   },
   {
-    id: "wave3-10",
-    tag: "신규 10종",
-    title: "표지·요약 + 신규 프레임 10종",
-    subtitle: "Kano, Kraljic, Lean Canvas, 3 Horizons, VRIO, Fishbone 6M",
-    slideCount: WAVE3_10_DECK.slides.length,
-    deck: WAVE3_10_DECK,
-    featuredIndex: 7,
+    id: "wave3-12",
+    tag: "신규 12종",
+    title: "표지·요약 + 신규 프레임 12종",
+    subtitle: "Kano, Kraljic, Lean Canvas, 3 Horizons, VRIO, Fishbone, 이해관계자, OKR",
+    slideCount: WAVE3_12_DECK.slides.length,
+    deck: WAVE3_12_DECK,
+    featuredIndex: 11,
   },
   {
     id: "living-arch",

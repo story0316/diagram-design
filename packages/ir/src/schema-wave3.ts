@@ -159,6 +159,50 @@ export const FishboneIshikawaDataSchema = z.object({
     .length(6),
 });
 
+/** 44. Stakeholder Power-Interest Matrix (이해관계자 매트릭스) */
+const StakeholderItemSchema = z.object({
+  name: z.string().min(1),
+  role: z.string().min(1),
+  stance: z.enum(["supportive", "neutral", "resistant"]),
+});
+
+const StakeholderQuadSchema = z.object({
+  title: z.string().min(1),
+  strategy: z.string().min(1),
+  stakeholders: z.array(StakeholderItemSchema).min(1).max(3),
+  focal: z.boolean().optional(),
+});
+
+export const StakeholderMatrixDataSchema = z.object({
+  manageClosely: StakeholderQuadSchema,
+  keepSatisfied: StakeholderQuadSchema,
+  keepInformed: StakeholderQuadSchema,
+  monitor: StakeholderQuadSchema,
+});
+
+/** 45. OKR Strategy Cascade Tree (OKR · 전략 캐스케이딩) */
+export const OkrCascadeDataSchema = z.object({
+  companyObjective: z.object({
+    title: z.string().min(1),
+    period: z.string().min(1),
+    owner: z.string().min(1),
+  }),
+  keyResults: z
+    .array(
+      z.object({
+        code: z.string().min(1),
+        metric: z.string().min(1),
+        target: z.string().min(1),
+        progress: z.number().min(0).max(100),
+        owner: z.string().min(1),
+        initiatives: z.array(z.string().min(1)).min(2).max(3),
+        focal: z.boolean().optional(),
+      }),
+    )
+    .min(3)
+    .max(4),
+});
+
 export type CoverSlideData = z.infer<typeof CoverSlideDataSchema>;
 export type AgendaSlideData = z.infer<typeof AgendaSlideDataSchema>;
 export type SectionDividerData = z.infer<typeof SectionDividerDataSchema>;
@@ -169,3 +213,5 @@ export type LeanCanvasData = z.infer<typeof LeanCanvasDataSchema>;
 export type ThreeHorizonsData = z.infer<typeof ThreeHorizonsDataSchema>;
 export type VrioMatrixData = z.infer<typeof VrioMatrixDataSchema>;
 export type FishboneIshikawaData = z.infer<typeof FishboneIshikawaDataSchema>;
+export type StakeholderMatrixData = z.infer<typeof StakeholderMatrixDataSchema>;
+export type OkrCascadeData = z.infer<typeof OkrCascadeDataSchema>;
